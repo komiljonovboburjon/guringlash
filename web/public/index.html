@@ -105,8 +105,11 @@ svg[data-mood=surprised] .body{animation:jump .5s ease-out 1}
 svg[data-mood=playful] .body{animation:wiggle .5s ease-in-out 2}
 svg[data-mood=sad] .body{animation:sink 1.2s ease-out 1 forwards}
 .talking .mascot-wrap{animation:float .9s ease-in-out infinite}
-.talking .mascot .x.smile,.talking .mascot .x.grin,.talking .mascot .x.flat,.talking .mascot .x.frown,.talking .mascot .x.tg{opacity:0}
-.talking .mascot .x.open{opacity:1}
+.talking .mascot .x.open{opacity:0}
+.talking .mascot[data-mood=neutral] .x.open,.talking .mascot[data-mood=surprised] .x.open,.talking .mascot[data-mood=furious] .x.open,.talking .mascot[data-mood=stern] .x.open,.talking .mascot[data-mood=thinking] .x.open{opacity:1}
+.talking .mascot[data-mood=neutral] .x.flat{opacity:0}
+.talking .mascot .x.smile,.talking .mascot .x.grin,.talking .mascot .x.frown{animation:jaw .4s ease-in-out infinite alternate}
+@keyframes jaw{to{scale:1 1.3}}
 /* Yuz animatsiyasi: ko'z pirpiradi va qaraydi, gapirganda bosh va qoshlar harakatlanadi */
 .mascot .dot{animation:eyeIdle 6s ease-in-out infinite}
 @keyframes eyeIdle{0%,38%,60%,100%{scale:1 1;translate:0 0}44%,54%{translate:-2px 0}64%,74%{translate:2px 0}92%{scale:1 .1}96%{scale:1 1}}
@@ -392,7 +395,10 @@ async function handle(blob){
   // Jahl bosqichlari: 2 ta ketma-ket xato: qovoq uyuladi (stern), 3 ta va "Shafqatsiz" uslubda: g'azab
   const canAnger=S.age==='adult'||S.age==='young';
   wrongStreak=r.has_mistake?wrongStreak+1:0;
-  const shown=canAnger&&r.has_mistake&&wrongStreak>=2&&r.mood!=='furious'?'stern':r.mood;
+  // Model "neutral" qaytarsa ham, javob mazmunidan kayfiyat olinadi (ifoda har doim ko'rinsin)
+  let base=r.mood;
+  if(base==='neutral'){const sc=typeof r.score==='number'?r.score:null;base=r.humor?'amused':r.has_mistake?'stern':sc!==null&&sc>=80?'proud':sc!==null&&sc>=50?'happy':'thinking'}
+  const shown=canAnger&&r.has_mistake&&wrongStreak>=2&&base!=='furious'?'stern':base;
   setSub(r.speech);setMood(shown);if(r.humor)react('😂');
   if(canAnger&&(r.rage||(r.has_mistake&&wrongStreak>=3&&$('style').value==='shafqatsiz'))){rageFx();wrongStreak=0}
   showFix(r);
