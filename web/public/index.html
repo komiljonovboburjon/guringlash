@@ -40,7 +40,7 @@ header .sp{flex:1}
 .mascot .patch{opacity:1}
 svg[data-mood=neutral] .patch{opacity:0}
 /* Lesson ko'rinishi */
-#lesson{flex:1;min-height:0;display:flex;flex-direction:column}
+#lesson{flex:1;min-height:0;display:flex;flex-direction:column;overflow-x:clip}
 /* Ko'rsatkichlar: ikki chiziqli miniatura ramkasi */
 .bar{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:10px;padding:10px 16px 4px}
 .box{position:relative;background:var(--card);border-radius:4px;padding:8px 10px;min-width:0;display:flex;align-items:center;gap:8px;transition:box-shadow .4s;
@@ -431,6 +431,7 @@ $('reset').onclick=()=>{if(!LANG)return;const p=S.profile;S={level:p?p.topik:1,s
 
 // Bosh menyu va tillar
 function renderMenu(){const box=$('langs');box.replaceChildren();
+ if(location.protocol==='file:'&&!document.getElementById('filewarn')){const w=document.createElement('div');w.id='filewarn';w.textContent="Bu sahifa serversiz ochildi: AI va ovoz ishlamaydi. Ilovani server orqali (README) yoki APK bilan oching.";w.style.cssText='margin:8px 0;padding:10px;border-radius:10px;background:#ffb54722;color:#ffb547;font-size:13px';box.before(w)}
  for(const k of Object.keys(UI_LANGS)){const X=UI_LANGS[k],p=readLang(k),a=avgOf(p.scores||[]);
   const b=document.createElement('button');b.className='lcard';
   const g=document.createElement('span');g.className='gl';g.innerHTML=faceSVG(k);
@@ -556,7 +557,12 @@ async function acLogin(id,pw){const email=await sbReq('/rest/v1/rpc/tilustoz_log
  acSession(await sbReq('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password:pw}}))}
 async function acPush(l){const s=readLang(l);if(!AUTH||!s.profile)return;const t=await acToken();
  await sbReq('/rest/v1/tilustoz_progress?on_conflict=user_id,lang',{method:'POST',token:t,prefer:'resolution=merge-duplicates',body:[{user_id:AUTH.uid,lang:l,profile:s.profile,name:s.name||null,level:s.level||1,scores:s.scores||[],levels:s.levels||[],updated_at:new Date().toISOString()}]})}
-let acT=0;function acQueue(l){if(!AUTH||!l)return;clearTimeout(acT);acT=setTimeout(()=>acPush(l).catch(e=>status('Sinxron xato: '+e.message)),1500)}
+// Saqlash navbati: har bir til alohida kutadi (oldingi tilning saqlashi bekor bo'lmaydi)
+let acT=0;const acPend=new Set();
+function acQueue(l){if(!AUTH||!l)return;acPend.add(l);clearTimeout(acT);acT=setTimeout(acFlush,1500)}
+async function acFlush(){if(!AUTH)return;for(const l of [...acPend]){try{await acPush(l);acPend.delete(l)}catch(e){
+ status(navigator.onLine===false?"Internet yo'q: progress qurilmada saqlandi, ulanganda yuboriladi":'Sinxron xato: '+e.message);break}}}
+addEventListener('online',()=>{if(AUTH&&acPend.size){status('Internet qaytdi, progress yuborilmoqda...');acFlush()}});
 // Kirgandan keyin: serverdagi progress ustun, faqat qurilmada bor tillar serverga yuboriladi
 async function acAfterAuth(){const t=await acToken();
  const rows=await sbReq('/rest/v1/tilustoz_progress?select=lang,profile,name,level,scores,levels',{token:t})||[];
@@ -578,7 +584,7 @@ async function acLogout(){
  if(!AUTH)return;
  clearTimeout(acT);
  for(const k of Object.keys(UI_LANGS)){if(readLang(k).profile)await acPush(k).catch(()=>{})}
- AUTH=null;acStore();
+ acPend.clear();AUTH=null;acStore();
  Object.keys(UI_LANGS).forEach(k=>{try{localStorage.removeItem(KEYP+k)}catch{}});
  try{localStorage.removeItem('ustoz')}catch{}
  if(LANG)goMenu();else{renderMenu();renderAcct()}
