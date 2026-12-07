@@ -1,0 +1,100 @@
+package uz.coderzed.ustoz;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.util.Base64;
+import android.webkit.*;
+import org.json.JSONObject;
+import java.io.*;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Iterator;
+
+public class MainActivity extends Activity {
+    private static final String HOME = "https://ustoz.local/";
+    private WebView web;
+    private SharedPreferences prefs;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = getSharedPreferences("ustoz", MODE_PRIVATE);
+        web = new WebView(this);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        web.addJavascriptInterface(new Bridge(), "Android");
+        web.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                String u = r.getUrl().toString();
+                if (u.startsWith(HOME + "avatars/")) {
+                    try { return new WebResourceResponse("image/png", null, getAssets().open("avatars/" + u.substring((HOME + "avatars/").length()).split("\\?")[0])); }
+                    catch (IOException e) { return null; }
+                }
+                if (!u.equals(HOME)) return null;
+                try { return new WebResourceResponse("text/html", "utf-8", getAssets().open("index.html")); }
+                catch (IOException e) { return null; }
+            }
+            // Tashqi sahifalarga o'tish taqiqlangan
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(final PermissionRequest r) {
+                runOnUiThread(new Runnable() { public void run() {
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+                        r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                    else { r.deny(); askMic(); }
+                }});
+            }
+        });
+        setContentView(web);
+        web.loadUrl(HOME);
+        askMic();
+    }
+
+    private void askMic() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1);
+    }
+
+    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+
+    private static byte[] readAll(InputStream in) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192]; int n;
+        if (in != null) { while ((n = in.read(buf)) > 0) out.write(buf, 0, n); in.close(); }
+        return out.toByteArray();
+    }
+
+    class Bridge {
+        @JavascriptInterface public boolean hasKey() { return prefs.getString("key", "").length() > 0; }
+        @JavascriptInterface public void setKey(String k) { prefs.edit().putString("key", k.trim()).apply(); }
+
+        // Speko so'rovi native tarafda yuboriladi (CORS yo'q, kalit sahifaga qaytmaydi)
+        @JavascriptInterface public void post(final int id, final String path, final String headers, final String body64) {
+            new Thread(new Runnable() { public void run() {
+                int status = 0; String type = ""; byte[] data;
+                try {
+                    if (!path.startsWith("/v1/")) throw new IOException("Noto'g'ri manzil");
+                    HttpURLConnection c = (HttpURLConnection) new URL("https://api.speko.dev" + path).openConnection();
+                    c.setInstanceFollowRedirects(false);
+                    c.setRequestMethod("POST"); c.setDoOutput(true);
+                    c.setConnectTimeout(20000); c.setReadTimeout(60000);
+                    c.setRequestProperty("Authorization", "Bearer " + prefs.getString("key", ""));
+                    JSONObject h = new JSONObject(headers);
+                    for (Iterator<String> it = h.keys(); it.hasNext();) { String k = it.next(); c.setRequestProperty(k, h.getString(k)); }
+                    OutputStream o = c.getOutputStream(); o.write(Base64.decode(body64, Base64.DEFAULT)); o.close();
+                    status = c.getResponseCode();
+                    if (c.getContentType() != null) type = c.getContentType();
+                    data = readAll(status < 400 ? c.getInputStream() : c.getErrorStream());
+                } catch (Exception e) { status = 0; data = String.valueOf(e.getMessage()).getBytes(); }
+                final String js = "nativeDone(" + id + "," + status + "," + JSONObject.quote(type) + ",'" + Base64.encodeToString(data, Base64.NO_WRAP) + "')";
+                runOnUiThread(new Runnable() { public void run() { if (web != null) web.evaluateJavascript(js, null); } });
+            }}).start();
+        }
+    }
+}

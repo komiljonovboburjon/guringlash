@@ -1,0 +1,8 @@
+# Maxfiy kalitlar va yig'ilgan fayllar
+.env
+*.keystore
+*.jks
+*.apk
+*.apk.idsig
+build/
+android/assets/
