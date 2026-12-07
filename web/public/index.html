@@ -325,7 +325,7 @@ function fillLevels(){for(const id of ['level','ptopik','pgtopik']){const sel=$(
 function show(){$('level').value=S.level;const a=avgOf(S.scores);$('stat').textContent=a===null?'—':a;$('ring').style.strokeDashoffset=113.1*(1-(a||0)/100);
  $('who').textContent=S.profile?`👤 ${S.name} · ${AGEL[S.profile.age]||''} · ${lvName(S.level)} → maqsad ${lvName(S.profile.goal.topik)}, ${S.profile.goal.score} ball`:''}
 $('level').onchange=e=>{S.level=clampLv(e.target.value);S.levels=[];save()};
-function setMood(m){document.querySelector('.mascot').dataset.mood=MOODS_OK.includes(m)?m:'neutral'}
+function setMood(m){document.querySelector('#mw .mascot').dataset.mood=MOODS_OK.includes(m)?m:'neutral'}
 function react(e){const r=$('react');r.textContent=e;r.classList.remove('show');void r.offsetWidth;r.classList.add('show')}
 function flash(){const b=$('lvbox');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}
 function add(text,cls=''){const d=document.createElement('div');d.className='m '+cls;d.textContent=text;$('log').append(d);d.scrollIntoView();return d}
@@ -412,7 +412,7 @@ async function speak(parts){const my=++turn;player.pause();
  try{for(const u of urls){const url=await u;if(!url)continue;if(my!==turn||held){URL.revokeObjectURL(url);return}
   player.src=url;await player.play();await new Promise(ok=>{player.onended=player.onpause=ok});URL.revokeObjectURL(url)}}
  catch(e){status('Ovoz chiqmadi: '+e.message)}
- finally{if(my===turn)setTimeout(()=>{if(my===turn)setMood('neutral')},1500)}}
+ finally{if(my===turn)setTimeout(()=>{if(my===turn&&!document.body.classList.contains('talking'))setMood('neutral')},12000)}}
 const talk=btns[0];
 talk.onpointerdown=e=>{talk.setPointerCapture(e.pointerId);start(talk)};talk.onpointerup=talk.onpointercancel=stop;talk.oncontextmenu=e=>e.preventDefault();
 $('replay').onclick=()=>speak(lastSpeech);
@@ -420,7 +420,7 @@ player.addEventListener('play',()=>document.body.classList.add('talking'));['pau
 // Og'iz harakati: ovoz balandligiga qarab (Web Audio tahlili); tahlil ishlamasa, ritmik ochilib-yopiladi
 let aCtx=null,an=null,lipBuf=null,lipOn=false;
 function lipInit(){try{if(!aCtx){const C=window.AudioContext||window.webkitAudioContext;aCtx=new C();const src=aCtx.createMediaElementSource(player);an=aCtx.createAnalyser();an.fftSize=256;lipBuf=new Uint8Array(an.fftSize);src.connect(an);an.connect(aCtx.destination)}if(aCtx.state==='suspended')aCtx.resume()}catch{an=null}}
-function lipLoop(){const m=document.querySelector('.mascot .mouthOpen');
+function lipLoop(){const m=document.querySelector('#mw .mascot .mouthOpen');
  if(!document.body.classList.contains('talking')){lipOn=false;if(m)m.setAttribute('ry','5');return}
  let lv;
  if(an){an.getByteTimeDomainData(lipBuf);let s=0;for(const v of lipBuf){const d=(v-128)/128;s+=d*d}lv=Math.min(1,Math.sqrt(s/lipBuf.length)*5)}
@@ -452,7 +452,7 @@ function openLang(l){
  LANG=l;L=UI_LANGS[l];S=Object.assign({level:1,scores:[],levels:[],vp:null,name:null},readLang(l));S.level=clampLv(S.level);
  history=[];asked=false;lastSpeech=[];opened=false;knocks=0;wrongStreak=0;
  $('mw').className='mascot-wrap';clearTimeout(doorT);doorT=setTimeout(()=>{if(!opened){openDoor(true);if(S.age==='adult'||S.age==='young'){rageFx();status("Ustoz sabrsizlanib eshikni itarib chiqdi!")}else status("Ustoz eshikni ochdi, salom berdi!")}},25000);
- $('ttl').textContent='Guringlash'; const old=document.querySelector('#mw svg.mascot');if(old)old.outerHTML=faceSVG(l);const mz=document.querySelector('.mascot');mz.dataset.r=RAGE_STYLE[l]||'quake';$('sml').textContent=L.name+' tili · '+L.exam;
+ $('ttl').textContent='Guringlash'; const old=document.querySelector('#mw svg.mascot');if(old)old.outerHTML=faceSVG(l);const mz=document.querySelector('#mw .mascot');mz.dataset.r=RAGE_STYLE[l]||'quake';$('sml').textContent=L.name+' tili · '+L.exam;
  fillLevels();$('log').replaceChildren();$('fix').hidden=true;$('replay').hidden=true;$('sheet').hidden=true;
  $('menu').hidden=true;$('lesson').hidden=false;
  $('ptitle').textContent='Profil — '+L.name+' tili';
