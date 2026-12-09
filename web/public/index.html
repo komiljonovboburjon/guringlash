@@ -108,9 +108,23 @@ svg[data-mood=surprised] .body{animation:jump .5s ease-out 1}
 svg[data-mood=playful] .body{animation:wiggle .5s ease-in-out 2}
 svg[data-mood=sad] .body{animation:sink 1.2s ease-out 1 forwards}
 svg[data-mood=furious] .hat{animation:hatrattle .1s linear infinite alternate}
-svg[data-mood=amused] .mus,svg[data-mood=playful] .mus{animation:musWig .3s ease-in-out 4}
-@keyframes musWig{50%{scale:1.1 .88}}
 @keyframes hatrattle{to{scale:1.03 .97}}
+.mascot .musm{transform-box:fill-box;transform-origin:50% 50%;transform:translate(var(--mx,0px),var(--my,0px)) rotate(var(--mr,0deg)) scale(var(--msx,1),var(--msy,1));transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.mascot .musl{transform-box:fill-box;transform-origin:50% 0;transform:translateY(var(--ly,0px)) scale(1,var(--lsy,1));animation:musIdle 4.6s ease-in-out infinite}
+svg[data-mood=happy]{--my:-3px;--msx:1.07;--msy:1.05}
+svg[data-mood=amused]{--my:-4px;--msx:1.1;--msy:1.08}
+svg[data-mood=proud]{--mr:-4deg;--mx:3px;--my:-1px}
+svg[data-mood=playful]{--mr:4deg;--mx:-2px;--my:-2px;--msx:1.04}
+svg[data-mood=surprised]{--my:-5px;--msx:.96}
+svg[data-mood=sad]{--my:3px;--msx:.93;--msy:.92}
+svg[data-mood=stern]{--my:1px;--msx:.97}
+svg[data-mood=thinking]{--mx:-4px;--mr:-3deg}
+svg[data-mood=furious]{--my:-2px;--msx:1.1;--msy:1.18}
+svg[data-mood=furious] .musl{animation:musRage .09s linear infinite alternate}
+.talking .mascot .musl{animation:musLag .55s ease-in-out .1s infinite alternate}
+@keyframes musIdle{0%,84%,100%{translate:0 0;rotate:0deg}88%{translate:0 -1.5px;rotate:.6deg}92%{translate:0 .4px;rotate:-.5deg}}
+@keyframes musRage{to{translate:.8px -1px;rotate:.8deg}}
+@keyframes musLag{from{rotate:-1deg}to{rotate:1.2deg}}
 .mascot .fire{opacity:0;transition:opacity .5s}
 svg[data-mood=furious][data-heat="2"] .fire{opacity:1}
 .mascot .fl{transform-box:fill-box;transform-origin:50% 100%;animation:flick .45s ease-in-out infinite alternate}
@@ -120,9 +134,7 @@ svg[data-mood=furious][data-heat="2"] .fire{opacity:1}
 .talking .mascot .m-o{opacity:0}
 .talking .mascot[data-mood=neutral] .m-o,.talking .mascot[data-mood=surprised] .m-o,.talking .mascot[data-mood=stern] .m-o,.talking .mascot[data-mood=thinking] .m-o{opacity:1}
 .talking .mascot[data-mood=neutral] .m-n,.talking .mascot[data-mood=stern] .m-s,.talking .mascot[data-mood=thinking] .m-t{opacity:0}
-.talking .mascot .m-h,.talking .mascot .m-g,.talking .mascot .m-w,.talking .mascot .m-a,.talking .mascot .m-f{animation:jaw .4s ease-in-out infinite alternate}
-.talking .mascot .mus{animation:musWig .32s ease-in-out infinite}
-@keyframes jaw{to{scale:1 1.25}}
+.talking .mascot .m-h,.talking .mascot .m-g,.talking .mascot .m-w,.talking .mascot .m-a,.talking .mascot .m-f{scale:1 calc(1 + var(--lv,0)*.3);transform-origin:50% 0;transition:opacity .2s}
 .mascot .en,.mascot .eu,.mascot .ef{animation:eyeIdle 6s ease-in-out infinite}
 @keyframes eyeIdle{0%,38%,60%,100%{scale:1 1;translate:0 0}44%,54%{translate:-3px 0}64%,74%{translate:3px 0}92%{scale:1 .1}96%{scale:1 1}}
 .talking .mascot{animation:headBob 1.1s ease-in-out infinite}
@@ -417,12 +429,13 @@ player.addEventListener('play',()=>document.body.classList.add('talking'));['pau
 // Og'iz harakati: ovoz balandligiga qarab (Web Audio tahlili); tahlil ishlamasa, ritmik ochilib-yopiladi
 let aCtx=null,an=null,lipBuf=null,lipOn=false;
 function lipInit(){try{if(!aCtx){const C=window.AudioContext||window.webkitAudioContext;aCtx=new C();const src=aCtx.createMediaElementSource(player);an=aCtx.createAnalyser();an.fftSize=256;lipBuf=new Uint8Array(an.fftSize);src.connect(an);an.connect(aCtx.destination)}if(aCtx.state==='suspended')aCtx.resume()}catch{an=null}}
-function lipLoop(){const m=document.querySelector('#mw .mascot .mouthOpen');
- if(!document.body.classList.contains('talking')){lipOn=false;if(m)m.setAttribute('ry','5');return}
+function lipLoop(){const sv=document.querySelector('#mw .mascot'),m=sv&&sv.querySelector('.mouthOpen'),vr=(l,y,k)=>{if(sv){sv.style.setProperty('--lv',l);sv.style.setProperty('--ly',y);sv.style.setProperty('--lsy',k)}};
+ if(!document.body.classList.contains('talking')){lipOn=false;if(m)m.setAttribute('ry','5');vr('0','0px','1');return}
  let lv;
  if(an){an.getByteTimeDomainData(lipBuf);let s=0;for(const v of lipBuf){const d=(v-128)/128;s+=d*d}lv=Math.min(1,Math.sqrt(s/lipBuf.length)*5)}
  else lv=.5+.5*Math.abs(Math.sin(performance.now()/110));
  if(m)m.setAttribute('ry',(1.5+lv*9).toFixed(1));
+ vr(lv.toFixed(2),(-lv*2.4).toFixed(2)+'px',(1+lv*.09).toFixed(3));
  requestAnimationFrame(lipLoop)}
 player.addEventListener('play',()=>{lipInit();if(!lipOn){lipOn=true;requestAnimationFrame(lipLoop)}});
 // Bo'sh joy faqat ustoz ekranida (matn maydonlarida yozish buzilmasin)
@@ -501,6 +514,7 @@ const AVM={
  it:`<path d="M128 158 C108 154 88 160 84 173 C96 170 112 172 128 168 C144 172 160 170 172 173 C168 160 148 154 128 158Z" fill="#2a1a10"/>`,
  ar:`<path d="M128 160 C110 156 94 160 88 170 C104 168 116 168 128 166 C140 168 152 168 168 170 C162 160 146 156 128 160Z" fill="#141414"/>`
 };
+const AVMS={ko:[.72,150],en:[.64,150],ja:[1.05,148],zh:[.62,146],tr:[.66,150],ru:[.66,145],de:[.66,150],fr:[.85,150],es:[.64,152],it:[.75,150],ar:[.82,150]};
 const AVPOS={hat:[156,58],mus:[150,150]},AVREST=[222,212];
 const K='#1b1b1b';
 function faceSVG(l,dress=true){
@@ -536,7 +550,7 @@ function faceSVG(l,dress=true){
  <path class="x glint" d="M162 132 l3 -9 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3Z" fill="#ffd23f" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/>
  <g class="x anger" stroke="${K}" stroke-width="7" stroke-linecap="round" fill="none"><path d="M196 62 l16 16 M212 62 l-16 16"/></g>
  <path class="x sweat" d="M206 96 Q196 112 206 122 Q216 112 206 96Z" fill="#7fd3ff" stroke="${K}" stroke-width="4"/><path class="x tear" d="M64 140 Q56 152 64 160 Q72 152 64 140Z" fill="#7fd3ff" stroke="${K}" stroke-width="4"/>
- <g class="mus"><g filter="url(#${u}o)" transform="translate(128 150) scale(.7) translate(-128 -164)">${AVM[l]||AVM.ko}</g></g>
+ <g class="mus"><g class="musm"><g class="musl"><g filter="url(#${u}o)"><g transform="translate(128 ${(AVMS[l]||[.7,150])[1]}) scale(${(AVMS[l]||[.7,150])[0]}) translate(-128 -164)">${AVM[l]||AVM.ko}</g></g></g></g></g>
  <g class="hat"><g filter="url(#${u}o)" transform="translate(128 66) scale(.88) translate(-128 -86)">${AVH[l]||AVH.ko}</g></g>
  ${hand(AVREST[0],AVREST[1],1,'handR')}
  </g></svg>`}
