@@ -36,7 +36,7 @@ header .sp{flex:1}
 .lcard em{font-style:normal;color:var(--t);font-size:12.5px;overflow-wrap:anywhere}
 .acct{width:100%;max-width:440px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut)}.acct b{color:var(--fg);font:600 14px Georgia,serif}.acct .pbtn{padding:8px 12px;font-size:13px;margin:0}
 .ainame{font:italic 600 15px Georgia,serif;color:var(--y);margin-top:-2px}
-.lcard .gl{overflow:hidden;padding:0;background:#dfe9f7}.lcard .gl svg{width:100%;height:100%;display:block}
+.lcard .gl{overflow:hidden;padding:0;background:#f0543a}.lcard .gl svg{width:100%;height:100%;display:block}
 /* Lesson ko'rinishi */
 #lesson{flex:1;min-height:0;display:flex;flex-direction:column;overflow-x:clip}
 /* Ko'rsatkichlar: ikki chiziqli miniatura ramkasi */
@@ -73,81 +73,71 @@ header .sp{flex:1}
 #mw.burst.opened .mascot{animation:walkin .55s .1s both}
 #mw.opened:not(.burst) .mascot{animation:walkin 1.5s .5s both}
 @keyframes walkin{0%{transform:translateX(-140px);opacity:0}15%{opacity:1}30%{transform:translateX(-100px) translateY(-4px)}50%{transform:translateX(-50px) translateY(0)}65%{transform:translateX(-20px) translateY(-4px)}80%{transform:translateX(-5px)}100%{transform:none;opacity:1}}
+.mascot-wrap{background:#f0543a;transition:background-color .7s}
+#mw:has(svg[data-mood=furious][data-heat="1"]){background:#c92e24}
+#mw:has(svg[data-mood=furious][data-heat="2"]){background:#3a0d0a}
 .mascot .x{opacity:0;transform-box:fill-box;transform-origin:center;transition:opacity .2s ease,transform .35s cubic-bezier(.2,.8,.2,1),translate .35s ease,scale .35s ease,rotate .35s ease}
-.mascot .brow{transform-box:fill-box;transform-origin:center;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-.mascot .sc{fill:#fff;transform-box:fill-box;transform-origin:center;transition:opacity .2s,fill .3s,transform .3s}
-.mascot .mask{fill:#fff1da;transition:fill .4s}
+.mascot .pill{fill:#f6f6f8;transition:fill .6s}
+svg[data-mood=furious] .pill{fill:#ff7a6a}svg[data-mood=furious][data-heat="2"] .pill{fill:#ff3b2e}
 .mascot .body{transform-box:view-box;transform-origin:128px 128px}
 .mascot .hat,.mascot .mus{cursor:pointer;transform-box:fill-box;transition:translate .7s cubic-bezier(.3,1.6,.5,1),rotate .6s cubic-bezier(.3,1.6,.5,1),scale .5s ease,opacity .25s}
 .mascot .hat{transform-origin:50% 100%}.mascot .mus{transform-origin:50% 50%}
 svg[data-hat=off] .hat{translate:0 -130px;rotate:-40deg;opacity:0;pointer-events:none}
 svg[data-hat=tilt] .hat{rotate:24deg;translate:22px 6px}
-svg[data-hat=low] .hat{translate:0 36px}
+svg[data-hat=low] .hat{translate:0 34px}
 svg[data-hat=back] .hat{rotate:-34deg;translate:-38px 14px}
 svg[data-mus=off] .mus{translate:0 -50px;scale:.2;opacity:0;pointer-events:none}
 svg[data-mus=tilt] .mus{rotate:-20deg;translate:12px -4px}
 svg[data-mus=flip] .mus{rotate:180deg}
 svg[data-mus=low] .mus{translate:0 24px}
-svg[data-mood=neutral] .dot,svg[data-mood=neutral] .flat{opacity:1}
-svg[data-mood=happy] .sc,svg[data-mood=amused] .sc{opacity:0}
-svg[data-mood=happy] .arc,svg[data-mood=happy] .smile,svg[data-mood=happy] .cheek{opacity:1}
-svg[data-mood=happy] .brow{transform:translateY(-4px)}
-svg[data-mood=amused] .arc,svg[data-mood=amused] .grin,svg[data-mood=amused] .tg,svg[data-mood=amused] .cheek,svg[data-mood=amused] .glint{opacity:1}
-svg[data-mood=proud] .dot,svg[data-mood=proud] .smile,svg[data-mood=proud] .cheek,svg[data-mood=proud] .glint{opacity:1}
-svg[data-mood=proud] .brow{transform:translateY(-5px)}
-svg[data-mood=stern] .dot,svg[data-mood=stern] .flat,svg[data-mood=stern] .lid.s{opacity:1}
-svg[data-mood=stern] .brow.l{transform:rotate(14deg)}svg[data-mood=stern] .brow.r{transform:rotate(-14deg)}
-svg[data-mood=surprised] .dot,svg[data-mood=surprised] .open{opacity:1}
-svg[data-mood=surprised] .dot{transform:scale(.7)}svg[data-mood=surprised] .sc{transform:scale(1.12)}svg[data-mood=surprised] .brow{transform:translateY(-9px)}
-svg[data-mood=playful] .dot.l,svg[data-mood=playful] .arc.r,svg[data-mood=playful] .grin,svg[data-mood=playful] .tg,svg[data-mood=playful] .cheek{opacity:1}
-svg[data-mood=playful] .sc.r{opacity:0}svg[data-mood=playful] .brow.r{transform:translateY(-6px)}
-svg[data-mood=sad] .dot,svg[data-mood=sad] .frown,svg[data-mood=sad] .tear{opacity:1}
-svg[data-mood=sad] .brow.l{transform:rotate(-16deg)}svg[data-mood=sad] .brow.r{transform:rotate(16deg)}
-svg[data-mood=thinking] .dot,svg[data-mood=thinking] .flat,svg[data-mood=thinking] .sweat{opacity:1}
-svg[data-mood=thinking] .brow.l{transform:translateY(-7px)}svg[data-mood=thinking] .dot.r{transform:translate(2px,-2px)}
-svg[data-mood=furious] .dot,svg[data-mood=furious] .open,svg[data-mood=furious] .lid.a,svg[data-mood=furious] .fang,svg[data-mood=furious] .anger{opacity:1}
-svg[data-mood=furious] .heat{opacity:.5}svg[data-mood=furious] .fume{opacity:1}
-svg[data-mood=furious] .mask{fill:#ff9a86}svg[data-mood=furious] .sc{fill:#ffd2c8}
-svg[data-mood=furious] .dot{transform:scale(.75)}
-svg[data-mood=furious] .brow.l{transform:rotate(26deg) translateY(6px)}svg[data-mood=furious] .brow.r{transform:rotate(-26deg) translateY(6px)}
+svg[data-mood=neutral] .en,svg[data-mood=neutral] .m-n{opacity:1}
+svg[data-mood=happy] .eh,svg[data-mood=happy] .m-h,svg[data-mood=happy] .cheek{opacity:1}
+svg[data-mood=amused] .eh,svg[data-mood=amused] .m-g,svg[data-mood=amused] .cheek,svg[data-mood=amused] .glint{opacity:1}
+svg[data-mood=proud] .ep,svg[data-mood=proud] .bp,svg[data-mood=proud] .m-p,svg[data-mood=proud] .glint,svg[data-mood=proud] .cheek{opacity:1}
+svg[data-mood=stern] .es,svg[data-mood=stern] .bs,svg[data-mood=stern] .m-s{opacity:1}
+svg[data-mood=surprised] .eu,svg[data-mood=surprised] .bu,svg[data-mood=surprised] .m-o{opacity:1}
+svg[data-mood=playful] .en.l,svg[data-mood=playful] .eh.r,svg[data-mood=playful] .m-w,svg[data-mood=playful] .cheek,svg[data-mood=playful] .bp{opacity:1}
+svg[data-mood=sad] .en,svg[data-mood=sad] .bd,svg[data-mood=sad] .m-f,svg[data-mood=sad] .tear{opacity:1}
+svg[data-mood=thinking] .en,svg[data-mood=thinking] .bt,svg[data-mood=thinking] .m-t,svg[data-mood=thinking] .sweat{opacity:1}
+svg[data-mood=furious] .ef,svg[data-mood=furious] .bf,svg[data-mood=furious] .m-a,svg[data-mood=furious] .anger{opacity:1}
+svg[data-mood=thinking] .en.r{translate:2px -3px}
 svg[data-mood=furious] .body{animation:quake .12s linear infinite}
-svg[data-mood=furious] .hat{animation:hatrattle .1s linear infinite alternate}
 svg[data-mood=amused] .body{animation:laugh .3s ease-in-out 5}
 svg[data-mood=proud] .body{animation:puff .6s ease-out 1}
 svg[data-mood=surprised] .body{animation:jump .5s ease-out 1}
 svg[data-mood=playful] .body{animation:wiggle .5s ease-in-out 2}
 svg[data-mood=sad] .body{animation:sink 1.2s ease-out 1 forwards}
+svg[data-mood=furious] .hat{animation:hatrattle .1s linear infinite alternate}
 svg[data-mood=amused] .mus,svg[data-mood=playful] .mus{animation:musWig .3s ease-in-out 4}
 @keyframes musWig{50%{scale:1.1 .88}}
 @keyframes hatrattle{to{scale:1.03 .97}}
+.mascot .fire{opacity:0;transition:opacity .5s}
+svg[data-mood=furious][data-heat="2"] .fire{opacity:1}
+.mascot .fl{transform-box:fill-box;transform-origin:50% 100%;animation:flick .45s ease-in-out infinite alternate}
+.mascot .fl:nth-child(2n){animation-duration:.6s;animation-delay:-.2s}.mascot .fl:nth-child(3n){animation-duration:.38s}
+@keyframes flick{to{scale:.88 1.16}}
 .talking .mascot-wrap{animation:float .9s ease-in-out infinite}
+.talking .mascot .m-o{opacity:0}
+.talking .mascot[data-mood=neutral] .m-o,.talking .mascot[data-mood=surprised] .m-o,.talking .mascot[data-mood=stern] .m-o,.talking .mascot[data-mood=thinking] .m-o{opacity:1}
+.talking .mascot[data-mood=neutral] .m-n,.talking .mascot[data-mood=stern] .m-s,.talking .mascot[data-mood=thinking] .m-t{opacity:0}
+.talking .mascot .m-h,.talking .mascot .m-g,.talking .mascot .m-w,.talking .mascot .m-a,.talking .mascot .m-f{animation:jaw .4s ease-in-out infinite alternate}
 .talking .mascot .mus{animation:musWig .32s ease-in-out infinite}
-.talking .mascot .x.open{opacity:0}
-.talking .mascot[data-mood=neutral] .x.open,.talking .mascot[data-mood=surprised] .x.open,.talking .mascot[data-mood=furious] .x.open,.talking .mascot[data-mood=stern] .x.open,.talking .mascot[data-mood=thinking] .x.open{opacity:1}
-.talking .mascot[data-mood=neutral] .x.flat{opacity:0}
-.talking .mascot .x.smile,.talking .mascot .x.grin,.talking .mascot .x.frown{animation:jaw .4s ease-in-out infinite alternate}
-@keyframes jaw{to{scale:1 1.3}}
-.mascot .dot{animation:eyeIdle 6s ease-in-out infinite}
+@keyframes jaw{to{scale:1 1.25}}
+.mascot .en,.mascot .eu,.mascot .ef{animation:eyeIdle 6s ease-in-out infinite}
 @keyframes eyeIdle{0%,38%,60%,100%{scale:1 1;translate:0 0}44%,54%{translate:-3px 0}64%,74%{translate:3px 0}92%{scale:1 .1}96%{scale:1 1}}
 .talking .mascot{animation:headBob 1.1s ease-in-out infinite}
 @keyframes headBob{50%{rotate:-2deg}}
-.talking .mascot .brow{animation:browTalk .55s ease-in-out infinite alternate}
-@keyframes browTalk{to{translate:0 -2px}}
-svg[data-mood=furious] .brow{animation:tremble .14s linear infinite alternate}
+svg[data-mood=furious] .bf{animation:tremble .14s linear infinite alternate}
 @keyframes tremble{to{translate:0 -1.5px}}
 svg[data-mood=happy] .cheek,svg[data-mood=amused] .cheek,svg[data-mood=proud] .cheek{animation:flush 1.8s ease-in-out infinite}
 @keyframes flush{50%{opacity:.55}}
 svg[data-mood=furious] .anger{animation:throb .5s ease-in-out infinite alternate}
 @keyframes throb{to{scale:1.2}}
-svg[data-mood=furious] .fume circle{animation:steam 1s ease-out infinite}
-svg[data-mood=furious] .fume circle:nth-child(2){animation-delay:.33s}svg[data-mood=furious] .fume circle:nth-child(3){animation-delay:.66s}
-@keyframes steam{0%{translate:0 0;scale:.4;opacity:.9}100%{translate:0 -46px;scale:1.7;opacity:0}}
-svg[data-mood=stern] .sweat,svg[data-mood=thinking] .sweat{animation:drip 1.4s ease-in infinite}
+svg[data-mood=thinking] .sweat{animation:drip 1.4s ease-in infinite}
 svg[data-mood=sad] .tear{animation:drip 1.6s ease-in infinite}
 @keyframes drip{0%{translate:0 0;opacity:1}80%{opacity:1}100%{translate:0 14px;opacity:0}}
-svg[data-mood=happy] .spark,svg[data-mood=proud] .spark{opacity:1;animation:twinkle 1.2s ease-in-out infinite}
-@keyframes twinkle{50%{scale:.5}}
 svg[data-mood=amused] .glint,svg[data-mood=proud] .glint{animation:twinkle .9s ease-in-out infinite}
+@keyframes twinkle{50%{scale:.5}}
 .who{font:italic 13px Georgia,serif;color:var(--mut);min-height:18px}
 .react{position:absolute;z-index:3;left:calc(50% - 11px);top:4px;font-size:24px;opacity:0;pointer-events:none}.react.show{animation:rise 1.2s ease-out forwards}
 /* Matn: kartusha, ikki tomonida oltin romb */
@@ -330,7 +320,7 @@ function fillLevels(){for(const id of ['level','ptopik','pgtopik']){const sel=$(
 function show(){$('level').value=S.level;const a=avgOf(S.scores);$('stat').textContent=a===null?'—':a;$('ring').style.strokeDashoffset=113.1*(1-(a||0)/100);
  $('who').textContent=S.profile?`👤 ${S.name} · ${AGEL[S.profile.age]||''} · ${lvName(S.level)} → maqsad ${lvName(S.profile.goal.topik)}, ${S.profile.goal.score} ball`:''}
 $('level').onchange=e=>{S.level=clampLv(e.target.value);S.levels=[];save()};
-function setMood(m){document.querySelector('#mw .mascot').dataset.mood=MOODS_OK.includes(m)?m:'neutral'}
+let heatT=0;function setMood(m){const sv=document.querySelector('#mw .mascot');m=MOODS_OK.includes(m)?m:'neutral';sv.dataset.mood=m;clearTimeout(heatT);if(m==='furious'){sv.dataset.heat='1';heatT=setTimeout(()=>{if(sv.isConnected&&sv.dataset.mood==='furious')sv.dataset.heat='2'},1600)}else delete sv.dataset.heat}
 function react(e){const r=$('react');r.textContent=e;r.classList.remove('show');void r.offsetWidth;r.classList.add('show')}
 function flash(){const b=$('lvbox');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}
 function add(text,cls=''){const d=document.createElement('div');d.className='m '+cls;d.textContent=text;$('log').append(d);d.scrollIntoView();return d}
@@ -415,7 +405,7 @@ async function handle(blob){
  }catch(e){status('Xato: '+e.message)}finally{busy=false;btns.forEach(b=>b.disabled=false)}}
 async function speak(parts){const my=++turn;player.pause();
  // Barcha bo'laklar bir vaqtda tayyorlanadi, navbat bilan ijro etiladi (kechikish kamayadi)
- const urls=parts.map(p=>post('/api/tts',{text:p.text,lang:p.lang,target:LANG}).then(r=>r.blob()).then(b=>URL.createObjectURL(b)).catch(()=>null));
+ const urls=parts.map(p=>post('/api/tts',{text:p.text,lang:p.lang,target:LANG,mood:(avSvg()||{dataset:{}}).dataset.mood||'neutral'}).then(r=>r.blob()).then(b=>URL.createObjectURL(b)).catch(()=>null));
  try{for(const u of urls){const url=await u;if(!url)continue;if(my!==turn||held){URL.revokeObjectURL(url);return}
   player.src=url;await player.play();await new Promise(ok=>{player.onended=player.onpause=ok});URL.revokeObjectURL(url)}}
  catch(e){status('Ovoz chiqmadi: '+e.message)}
@@ -511,51 +501,51 @@ const AVM={
  it:`<path d="M128 158 C108 154 88 160 84 173 C96 170 112 172 128 168 C144 172 160 170 172 173 C168 160 148 154 128 158Z" fill="#2a1a10"/>`,
  ar:`<path d="M128 160 C110 156 94 160 88 170 C104 168 116 168 128 166 C140 168 152 168 168 170 C162 160 146 156 128 160Z" fill="#141414"/>`
 };
-const AVPOS={hat:[158,72],mus:[150,166]},AVREST=[212,214],AVSH=[188,182];
-const armD=(sx,sy,hx,hy)=>`M${sx} ${sy} Q${(sx+hx)/2+(hx>sx?14:-14)} ${(sy+hy)/2+16} ${hx} ${hy}`;
+const AVPOS={hat:[156,58],mus:[150,150]},AVREST=[222,212];
+const K='#1b1b1b';
 function faceSVG(l,dress=true){
- const u='av'+(++avN),dk='#2a1208';
- const arm=(sx,sy,hx,hy,cls,t)=>`<g class="${cls}"><path class="armp" d="${armD(sx,sy,hx,hy)}" stroke="#e8571c" stroke-width="17" stroke-linecap="round" fill="none"/><g class="hand" transform="translate(${hx} ${hy})"><ellipse cx="${t*11}" cy="-7" rx="5" ry="8" fill="#ffe3c4" stroke="#e9a76a" stroke-width="2" transform="rotate(${t*35} ${t*11} -7)"/><circle r="13" fill="#ffe3c4" stroke="#e9a76a" stroke-width="2"/><path d="M-5 5 Q0 8 5 5" stroke="#e9a76a" stroke-width="2" fill="none"/></g></g>`;
- const eye=(cx,s)=>`<circle class="sc ${s}" cx="${cx}" cy="128" r="17" stroke="${dk}" stroke-width="3.5"/><g class="x dot ${s}"><circle cx="${cx}" cy="128" r="8.5" fill="${dk}"/><circle cx="${cx+3.5}" cy="124" r="3" fill="#fff"/></g><path class="x arc ${s}" d="M${cx-15} 133 Q${cx} 113 ${cx+15} 133" stroke="${dk}" stroke-width="5.5" fill="none" stroke-linecap="round"/>`;
- const lid=(cx,s)=>{const m=s==='l'?1:-1,X=x=>cx+m*(x-106);return `<g clip-path="url(#${u}${s})"><path class="x lid a" d="M${X(80)} 100 L${X(132)} 100 L${X(132)} 131 L${X(80)} 112Z" fill="#d9431a"/><path class="x lid s" d="M${X(80)} 100 L${X(132)} 100 L${X(132)} 119 L${X(80)} 119Z" fill="#e8571c"/></g>`};
- const brow=(d,s)=>`<path class="brow ${s}" d="${d}" stroke="${dk}" stroke-width="8" fill="none" stroke-linecap="round"/>`;
- const mouth=(d,c)=>`<path class="x ${c}" d="${d}" stroke="${dk}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
- return `<svg class="mascot" data-mood="neutral" ${dress?'':'data-hat="off" data-mus="off"'} viewBox="0 0 256 256" aria-hidden="true"><defs>
- <radialGradient id="${u}b" cx=".38" cy=".28" r=".85"><stop offset="0" stop-color="#ffb35c"/><stop offset=".55" stop-color="#f2692b"/><stop offset="1" stop-color="#cf3a17"/></radialGradient>
- <clipPath id="${u}l"><circle cx="106" cy="128" r="17"/></clipPath><clipPath id="${u}r"><circle cx="150" cy="128" r="17"/></clipPath></defs>
+ const u='av'+(++avN);
+ const pill='M32 128 a54 58 0 0 1 54 -58 H170 a54 58 0 0 1 54 58 a54 58 0 0 1 -54 58 H86 a54 58 0 0 1 -54 -58Z';
+ const hand=(x,y,t,c)=>`<g class="${c}" transform="translate(${x} ${y})"><circle cx="${t*13}" cy="-8" r="7" fill="#fff" stroke="${K}" stroke-width="6"/><circle r="15" fill="#fff" stroke="${K}" stroke-width="6"/></g>`;
+ const eyeN=(cx,s)=>`<g class="x en ${s}"><ellipse cx="${cx}" cy="120" rx="12" ry="16" fill="${K}"/><circle cx="${cx-3.5}" cy="114" r="3.6" fill="#fff"/></g>`;
+ const eyeH=(cx,s)=>`<path class="x eh ${s}" d="M${cx-15} 128 Q${cx} 104 ${cx+15} 128" stroke="${K}" stroke-width="10" fill="none" stroke-linecap="round"/>`;
+ const eyeP=cx=>`<g class="x ep"><ellipse cx="${cx}" cy="122" rx="12" ry="15" fill="${K}"/><rect x="${cx-16}" y="104" width="32" height="15" fill="#f6f6f8"/><path d="M${cx-14} 119 H${cx+14}" stroke="${K}" stroke-width="5" stroke-linecap="round"/><circle cx="${cx-3}" cy="125" r="3" fill="#fff"/></g>`;
+ const eyeS=cx=>`<g class="x es"><ellipse cx="${cx}" cy="124" rx="12" ry="13" fill="${K}"/><rect x="${cx-16}" y="108" width="32" height="14" fill="#f6f6f8"/><path d="M${cx-14} 122 H${cx+14}" stroke="${K}" stroke-width="5" stroke-linecap="round"/></g>`;
+ const eyeU=cx=>`<g class="x eu"><ellipse cx="${cx}" cy="120" rx="15" ry="20" fill="${K}"/><circle cx="${cx-4}" cy="112" r="4.4" fill="#fff"/></g>`;
+ const eyeF=(cx,m)=>`<g class="x ef"><g transform="rotate(${m*-14} ${cx} 122)"><ellipse cx="${cx}" cy="122" rx="12" ry="14" fill="${K}"/><circle cx="${cx-3}" cy="116" r="3.4" fill="#fff"/></g></g>`;
+ const br=(cls,d,w=10)=>`<path class="x ${cls}" d="${d}" stroke="${K}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+ return `<svg class="mascot" data-mood="neutral" ${dress?'':'data-hat="off" data-mus="off"'} viewBox="0 0 256 256" aria-hidden="true"><defs><filter id="${u}o" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="3.5" result="d"/><feFlood flood-color="${K}"/><feComposite in2="d" operator="in" result="ol"/><feMerge><feMergeNode in="ol"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+ <ellipse cx="128" cy="240" rx="74" ry="9" fill="#000" opacity=".22"/>
+ <g class="fire"><g filter="url(#${u}o)">${[[66,82,-24,.62],[98,76,-9,.88],[128,74,0,1.12],[158,76,9,.88],[190,82,24,.62],[32,108,-62,.68],[224,108,62,.68],[28,154,-84,.55],[228,154,84,.55]].map(([x,y,r,s])=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path class="fl" d="M-20 8 C-32 -22 -8 -36 -4 -70 C10 -46 32 -34 20 8Z" fill="#ff8a1f"/></g>`).join('')}</g>${[[66,82,-24,.62],[98,76,-9,.88],[128,74,0,1.12],[158,76,9,.88],[190,82,24,.62]].map(([x,y,r,s])=>`<g transform="translate(${x} ${y+2}) rotate(${r}) scale(${s*.62})"><path class="fl" d="M-20 8 C-32 -22 -8 -36 -4 -70 C10 -46 32 -34 20 8Z" fill="#ffd23f"/></g>`).join('')}</g>
  <g class="body">
- <ellipse cx="98" cy="240" rx="22" ry="9" fill="#3b1a0e"/><ellipse cx="158" cy="240" rx="22" ry="9" fill="#3b1a0e"/>
- <ellipse cx="52" cy="134" rx="14" ry="18" fill="#e8571c"/><ellipse cx="52" cy="136" rx="7" ry="10" fill="#ff9d8a"/><ellipse cx="204" cy="134" rx="14" ry="18" fill="#e8571c"/><ellipse cx="204" cy="136" rx="7" ry="10" fill="#ff9d8a"/>
- <ellipse cx="128" cy="154" rx="74" ry="84" fill="url(#${u}b)"/>
- <ellipse class="x heat" cx="128" cy="154" rx="74" ry="84" fill="#ff1f12"/>
- <ellipse cx="128" cy="214" rx="42" ry="22" fill="#ffc78a" opacity=".55"/>
- <path d="M70 176 Q60 200 74 224 M186 176 Q196 200 182 224" stroke="#b8300f" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/>
- <path d="M128 212 L104 200 Q98 210 104 224 Z M128 212 L152 200 Q158 210 152 224 Z" fill="#14b8a6" stroke="#0b7a6e" stroke-width="2.5" stroke-linejoin="round"/><circle cx="128" cy="212" r="7" fill="#0f9e8f" stroke="#0b7a6e" stroke-width="2.5"/>
- ${arm(68,182,44,214,'armL',-1)}
- <ellipse class="mask" cx="128" cy="150" rx="57" ry="50"/>
- <ellipse class="x cheek" cx="84" cy="168" rx="11" ry="6.5" fill="#ff8fa3"/><ellipse class="x cheek" cx="172" cy="168" rx="11" ry="6.5" fill="#ff8fa3"/>
- ${eye(106,'l')}${eye(150,'r')}${lid(106,'l')}${lid(150,'r')}
- ${brow('M86 105 Q104 94 124 103','l')}${brow('M132 103 Q152 94 170 105','r')}
- <ellipse cx="128" cy="151" rx="9.5" ry="7" fill="#e2571f"/><ellipse cx="125" cy="148.5" rx="3" ry="1.8" fill="#fff" opacity=".7"/>
- ${mouth('M110 178 Q128 196 146 178','smile')}${mouth('M113 184 L143 184','flat')}${mouth('M110 192 Q128 174 146 192','frown')}
- <path class="x grin" d="M106 176 Q128 208 150 176Z" fill="#4a1313"/><path class="x tg" d="M118 192 Q128 202 138 192Z" fill="#ff7d9c"/>
- <ellipse class="x open mouthOpen" cx="128" cy="186" rx="12" ry="5" fill="#4a1313"/>
- <path class="x fang" d="M112 180 L119 180 L115.5 191Z M137 180 L144 180 L140.5 191Z" fill="#fff" stroke="#fff" stroke-width="1"/>
- <path class="x glint" d="M150 170 L152 164 L154 170 L160 172 L154 174 L152 180 L150 174 L144 172Z" fill="#ffe27a"/>
- <g class="x anger" stroke="#e53935" stroke-width="6" stroke-linecap="round" fill="none"><path d="M212 84 L226 98 M226 84 L212 98"/></g>
- <path class="x sweat" d="M182 98 Q174 112 182 120 Q190 112 182 98Z" fill="#7fd3ff"/><path class="x tear" d="M92 150 Q85 160 92 168 Q99 160 92 150Z" fill="#7fd3ff"/>
- <path class="x spark" d="M38 80 L41 70 L44 80 L54 83 L44 86 L41 96 L38 86 L28 83Z" fill="#ffd166"/><path class="x spark" d="M214 62 L216 55 L218 62 L225 64 L218 66 L216 73 L214 66 L207 64Z" fill="#ffd166"/>
- <g class="x fume" fill="#fff" fill-opacity=".85"><circle cx="38" cy="106" r="9"/><circle cx="34" cy="106" r="7"/><circle cx="42" cy="106" r="6"/></g><g class="x fume" fill="#fff" fill-opacity=".85"><circle cx="218" cy="106" r="9"/><circle cx="222" cy="106" r="7"/><circle cx="214" cy="106" r="6"/></g>
- <g class="mus">${AVM[l]||AVM.ko}</g>
- <g class="hat">${AVH[l]||AVH.ko}</g>
- ${arm(AVSH[0],AVSH[1],AVREST[0],AVREST[1],'armR',1)}
+ <path class="pill" d="${pill}" stroke="${K}" stroke-width="13" stroke-linejoin="round"/>
+ ${hand(34,212,-1,'handL')}
+ <ellipse class="x cheek" cx="62" cy="152" rx="12" ry="7" fill="#ff8fa3" opacity=".85"/><ellipse class="x cheek" cx="194" cy="152" rx="12" ry="7" fill="#ff8fa3" opacity=".85"/>
+ <g transform="translate(0 -7)">${eyeN(86,'l')}${eyeN(170,'r')}${eyeH(86,'l')}${eyeH(170,'r')}${eyeP(86)}${eyeP(170)}${eyeS(86)}${eyeS(170)}${eyeU(86)}${eyeU(170)}${eyeF(86,1)}${eyeF(170,-1)}
+ ${br('bf','M70 92 L106 106',11)}${br('bf','M186 92 L150 106',11)}${br('bp','M148 94 Q164 84 180 92',8)}${br('bs','M72 100 L104 98',9)}${br('bs','M184 100 L152 98',9)}${br('bu','M74 84 Q86 76 100 84',8)}${br('bu','M156 84 Q170 76 182 84',8)}${br('bd','M72 100 L102 90',9)}${br('bd','M184 100 L154 90',9)}${br('bt','M146 88 Q164 80 182 88',8)}</g>
+ <path class="x m-n" d="M112 156 H144 Q144 172 128 172 Q112 172 112 156Z" fill="${K}"/>
+ <g class="x m-h"><path d="M98 150 H158 Q158 184 128 184 Q98 184 98 150Z" fill="${K}"/><path d="M112 172 Q128 160 144 172 Q128 184 112 172Z" fill="#ff5d73"/></g>
+ <g class="x m-g"><path d="M92 148 H164 Q164 190 128 190 Q92 190 92 148Z" fill="${K}"/><path d="M108 176 Q128 160 148 176 Q128 190 108 176Z" fill="#ff5d73"/></g>
+ <path class="x m-p" d="M108 160 Q130 172 154 150" stroke="${K}" stroke-width="8" fill="none" stroke-linecap="round"/>
+ <path class="x m-s" d="M110 164 H146" stroke="${K}" stroke-width="8" stroke-linecap="round"/>
+ <ellipse class="x m-o mouthOpen" cx="128" cy="164" rx="11" ry="5" fill="${K}"/>
+ <g class="x m-w"><path d="M98 150 H158 Q158 182 128 182 Q98 182 98 150Z" fill="${K}"/><path d="M118 172 Q128 160 138 172 L138 192 Q128 200 118 192Z" fill="#ff5d73" stroke="${K}" stroke-width="3"/></g>
+ <path class="x m-f" d="M106 172 Q128 152 150 172" stroke="${K}" stroke-width="8" fill="none" stroke-linecap="round"/>
+ <path class="x m-t" d="M112 168 L146 160" stroke="${K}" stroke-width="8" stroke-linecap="round"/>
+ <g class="x m-a"><path d="M96 156 L108 150 L120 158 L132 150 L144 158 L158 150 L158 172 Q128 190 98 172Z" fill="#fff" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><path d="M104 160 V172 M118 162 V178 M132 160 V180 M146 162 V176" stroke="${K}" stroke-width="3"/></g>
+ <path class="x glint" d="M162 132 l3 -9 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3Z" fill="#ffd23f" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/>
+ <g class="x anger" stroke="${K}" stroke-width="7" stroke-linecap="round" fill="none"><path d="M196 62 l16 16 M212 62 l-16 16"/></g>
+ <path class="x sweat" d="M206 96 Q196 112 206 122 Q216 112 206 96Z" fill="#7fd3ff" stroke="${K}" stroke-width="4"/><path class="x tear" d="M64 140 Q56 152 64 160 Q72 152 64 140Z" fill="#7fd3ff" stroke="${K}" stroke-width="4"/>
+ <g class="mus"><g filter="url(#${u}o)" transform="translate(128 150) scale(.7) translate(-128 -164)">${AVM[l]||AVM.ko}</g></g>
+ <g class="hat"><g filter="url(#${u}o)" transform="translate(128 66) scale(.88) translate(-128 -86)">${AVH[l]||AVH.ko}</g></g>
+ ${hand(AVREST[0],AVREST[1],1,'handR')}
  </g></svg>`}
 // --- Samsam o'zi kiyinadi va xatosini qo'li bilan to'g'irlaydi ---
 let avLook={hat:'off',mus:'off'},avBusy=false,avGen=0;
 const AVWRONG={hat:['tilt','low','back'],mus:['tilt','flip','low']};
 const avSvg=()=>document.querySelector('#mw .mascot');
 const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
-function armSet(sv,hx,hy){const g=sv.querySelector('.armR');if(!g)return;g.querySelector('.armp').setAttribute('d',armD(AVSH[0],AVSH[1],hx,hy));g.querySelector('.hand').setAttribute('transform',`translate(${hx.toFixed(1)} ${hy.toFixed(1)})`)}
+function armSet(sv,hx,hy){const g=sv.querySelector('.handR');if(g)g.setAttribute('transform',`translate(${hx.toFixed(1)} ${hy.toFixed(1)})`)}
 async function armTween(sv,a,b,ms){const t0=performance.now();for(;;){await sleep(16);if(!sv.isConnected)return;const k=Math.min(1,(performance.now()-t0)/ms),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;armSet(sv,a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e);if(k>=1)return}}
 async function avAct(sv,kind,to){const tg=AVPOS[kind],off=[tg[0]+8,tg[1]-6];
  await armTween(sv,AVREST,tg,420);if(!sv.isConnected)return;sv.dataset[kind]=to;avLook[kind]=to;

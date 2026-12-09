@@ -190,11 +190,24 @@ function pcmToWav(pcm, rate) {
   return Buffer.concat([h, pcm]);
 }
 
+const MOOD_TTS = {
+  furious: ['Speak aggressively: harsh, loud, clipped, shouting with barely controlled fury, like an angry drill sergeant. Never insult anyone.', 1.12],
+  stern: ['Speak coldly and sternly: low, firm, measured, a disappointed strict teacher.', 0.95],
+  happy: ['Speak with bright, warm joy and a smile in the voice, upbeat and energetic.', 1.05],
+  amused: ['Speak playfully, chuckling and almost laughing between words, amused and teasing.', 1.05],
+  proud: ['Speak with confident, charismatic pride, warm and satisfied, a deep self-assured tone.', 1.0],
+  surprised: ['Speak with astonishment, rising pitch, wide-eyed shock and disbelief.', 1.08],
+  playful: ['Speak mischievously, with a wink in the voice, sing-song and cheeky.', 1.05],
+  sad: ['Speak softly and sadly, slow, low energy, disappointed and a bit sorrowful.', 0.9],
+  thinking: ['Speak slowly and thoughtfully, hesitating, pausing as if working it out.', 0.92],
+  neutral: ['Speak clearly in a friendly, calm teacher voice.', 1.0],
+};
 // lang: "uz" yoki "tg" (maqsad til); target: til kodi (ko, en, ja, zh)
-async function tts({ text, lang, target }) {
+async function tts({ text, lang, target, mood }) {
+  const mt = MOOD_TTS[mood] || null;
   const code = lang === 'uz' ? 'uz' : (LANGS[target] ? target : 'ko');
   const r = await speko('/v1/synthesize', { 'Content-Type': 'application/json' }, JSON.stringify({
-    text, intent: { language: code }, model: TTS_MODEL, ...((TTS_VOICES[target] || TTS_VOICE) && { voice: TTS_VOICES[target] || TTS_VOICE }),
+    text, intent: { language: code }, model: TTS_MODEL, ...(mt && { instructions: mt[0], speed: mt[1] }), ...((TTS_VOICES[target] || TTS_VOICE) && { voice: TTS_VOICES[target] || TTS_VOICE }),
     constraints: { allowedProviders: { tts: ['openai'] } },
   }));
   let audio = Buffer.from(await r.arrayBuffer());
