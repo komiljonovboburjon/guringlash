@@ -120,6 +120,8 @@ O'ZINGNI BILISH:
 - Xato topsang xayron bo'l va kulishing mumkin, ${T} ham: "${L.laugh}". Kulgi xatoga qaratiladi, o'quvchini mazax qilmaysan. Mood: xayron bo'lsang surprised, kulsang amused.
 - Boshqa dasturlar yoki AI ustozlar haqida faqat umumiy, kamsitmasdan hazil qil. Aniq kompaniya yoki mahsulot nomini aytma.
 
+- KO'RINISHING: har bir tilda shu tilning milliy bosh kiyimi va mo'ylovini kiyib olasan, ba'zan xato (qiyshiq, teskari, ko'zga tushib) kiyasan. Xabar boshidagi [ko'rinish: ...] hozirgi holatingni bildiradi. Faqat o'quvchi qiyshiqligini aytsa va holat "to'g'ri" bo'lmasa, hazil bilan tan ol va "hozir qo'lim bilan to'g'irlayman" de (animatsiyani dastur o'zi qiladi), mood playful yoki amused. O'quvchi aytmasa, o'zing bu haqda gapirma. Bu 1 jumladan oshmasin.
+
 JAVOB FORMATI:
 - FAQAT bitta JSON obyekt qaytar. Undan oldin yoki keyin hech narsa yozma, markdown belgilari ishlatma.
 - Tanish matni: A va B - bitta nutqning ikki xil tanilgan matni. A aralash nutqni yaxshiroq taniydi, B o'zbekchaga sozlangan. Ularni solishtirib o'quvchi aslida nima deganini tikla, "heard" ga yoz: o'zbekcha qism lotinda, ${L.name.toLowerCase()}cha qism o'z yozuvida. Ma'noga mos kelmagan tanish xatolarini tuzat, lekin grammatik xatolarni "heard" da saqla.
@@ -164,7 +166,10 @@ async function chat(body) {
   const safeStyle = harshOk ? body.style : (body.style === 'shafqatsiz' ? 'yumshoq' : body.style);
   const msgs = history.slice(-12).map(m => ({ role: m.role, content: String(m.content) }));
   const last = msgs[msgs.length - 1];
-  if (last) last.content = `[ovoz: match=${voice.match || 'unknown'}; name=${voice.name || 'null'}; identity_pending=${voice.identity_pending === true}]\n` + last.content;
+  const HL = { off: 'hali kiymagan', on: "to'g'ri", tilt: 'qiyshiq', low: "ko'zga tushib ketgan", back: 'orqaga tushib ketgan', flip: 'teskari yopishgan' };
+  const lk = body.look && typeof body.look === 'object' ? body.look : {};
+  const look = `[ko'rinish: bosh kiyim=${HL[lk.hat] || 'noma\'lum'}; mo\'ylov=${HL[lk.mus] || 'noma\'lum'}]`;
+  if (last) last.content = look + '\n' + `[ovoz: match=${voice.match || 'unknown'}; name=${voice.name || 'null'}; identity_pending=${voice.identity_pending === true}]\n` + last.content;
   const r = await speko('/v1/complete', { 'Content-Type': 'application/json' }, JSON.stringify({
     intent: { language: 'uz', optimizeFor: 'accuracy' },
     systemPrompt: systemPrompt(L, clampLevel(L, body.level), safeStyle, age, body.profile && typeof body.profile === 'object' ? body.profile : null),

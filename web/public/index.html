@@ -37,8 +37,6 @@ header .sp{flex:1}
 .acct{width:100%;max-width:440px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut)}.acct b{color:var(--fg);font:600 14px Georgia,serif}.acct .pbtn{padding:8px 12px;font-size:13px;margin:0}
 .ainame{font:italic 600 15px Georgia,serif;color:var(--y);margin-top:-2px}
 .lcard .gl{overflow:hidden;padding:0;background:#dfe9f7}.lcard .gl svg{width:100%;height:100%;display:block}
-.mascot .patch{opacity:1}
-svg[data-mood=neutral] .patch{opacity:0}
 /* Lesson ko'rinishi */
 #lesson{flex:1;min-height:0;display:flex;flex-direction:column;overflow-x:clip}
 /* Ko'rsatkichlar: ikki chiziqli miniatura ramkasi */
@@ -76,58 +74,80 @@ svg[data-mood=neutral] .patch{opacity:0}
 #mw.opened:not(.burst) .mascot{animation:walkin 1.5s .5s both}
 @keyframes walkin{0%{transform:translateX(-140px);opacity:0}15%{opacity:1}30%{transform:translateX(-100px) translateY(-4px)}50%{transform:translateX(-50px) translateY(0)}65%{transform:translateX(-20px) translateY(-4px)}80%{transform:translateX(-5px)}100%{transform:none;opacity:1}}
 .mascot .x{opacity:0;transform-box:fill-box;transform-origin:center;transition:opacity .2s ease,transform .35s cubic-bezier(.2,.8,.2,1),translate .35s ease,scale .35s ease,rotate .35s ease}
-.mascot .body{transform-box:view-box;transform-origin:32px 40px}
-.mascot .dot{animation:blink 4.5s infinite}.mascot .dot.r{animation-delay:.05s}
+.mascot .brow{transform-box:fill-box;transform-origin:center;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.mascot .sc{fill:#fff;transform-box:fill-box;transform-origin:center;transition:opacity .2s,fill .3s,transform .3s}
+.mascot .mask{fill:#fff1da;transition:fill .4s}
+.mascot .body{transform-box:view-box;transform-origin:128px 128px}
+.mascot .hat,.mascot .mus{cursor:pointer;transform-box:fill-box;transition:translate .7s cubic-bezier(.3,1.6,.5,1),rotate .6s cubic-bezier(.3,1.6,.5,1),scale .5s ease,opacity .25s}
+.mascot .hat{transform-origin:50% 100%}.mascot .mus{transform-origin:50% 50%}
+svg[data-hat=off] .hat{translate:0 -130px;rotate:-40deg;opacity:0;pointer-events:none}
+svg[data-hat=tilt] .hat{rotate:24deg;translate:22px 6px}
+svg[data-hat=low] .hat{translate:0 36px}
+svg[data-hat=back] .hat{rotate:-34deg;translate:-38px 14px}
+svg[data-mus=off] .mus{translate:0 -50px;scale:.2;opacity:0;pointer-events:none}
+svg[data-mus=tilt] .mus{rotate:-20deg;translate:12px -4px}
+svg[data-mus=flip] .mus{rotate:180deg}
+svg[data-mus=low] .mus{translate:0 24px}
 svg[data-mood=neutral] .dot,svg[data-mood=neutral] .flat{opacity:1}
+svg[data-mood=happy] .sc,svg[data-mood=amused] .sc{opacity:0}
 svg[data-mood=happy] .arc,svg[data-mood=happy] .smile,svg[data-mood=happy] .cheek{opacity:1}
-svg[data-mood=amused] .arc,svg[data-mood=amused] .grin,svg[data-mood=amused] .tg,svg[data-mood=amused] .cheek{opacity:1}
-svg[data-mood=proud] .dot,svg[data-mood=proud] .smile,svg[data-mood=proud] .brow,svg[data-mood=proud] .cheek{opacity:1}
-svg[data-mood=proud] .brow{transform:translateY(-2px)}
-svg[data-mood=stern] .dot,svg[data-mood=stern] .flat,svg[data-mood=stern] .brow{opacity:1}
-svg[data-mood=stern] .brow.l{transform:rotate(16deg)}svg[data-mood=stern] .brow.r{transform:rotate(-16deg)}
-svg[data-mood=surprised] .dot,svg[data-mood=surprised] .open,svg[data-mood=surprised] .brow{opacity:1}
-svg[data-mood=surprised] .dot{transform:scale(1.35)}svg[data-mood=surprised] .brow{transform:translateY(-4px)}
+svg[data-mood=happy] .brow{transform:translateY(-4px)}
+svg[data-mood=amused] .arc,svg[data-mood=amused] .grin,svg[data-mood=amused] .tg,svg[data-mood=amused] .cheek,svg[data-mood=amused] .glint{opacity:1}
+svg[data-mood=proud] .dot,svg[data-mood=proud] .smile,svg[data-mood=proud] .cheek,svg[data-mood=proud] .glint{opacity:1}
+svg[data-mood=proud] .brow{transform:translateY(-5px)}
+svg[data-mood=stern] .dot,svg[data-mood=stern] .flat,svg[data-mood=stern] .lid.s{opacity:1}
+svg[data-mood=stern] .brow.l{transform:rotate(14deg)}svg[data-mood=stern] .brow.r{transform:rotate(-14deg)}
+svg[data-mood=surprised] .dot,svg[data-mood=surprised] .open{opacity:1}
+svg[data-mood=surprised] .dot{transform:scale(.7)}svg[data-mood=surprised] .sc{transform:scale(1.12)}svg[data-mood=surprised] .brow{transform:translateY(-9px)}
 svg[data-mood=playful] .dot.l,svg[data-mood=playful] .arc.r,svg[data-mood=playful] .grin,svg[data-mood=playful] .tg,svg[data-mood=playful] .cheek{opacity:1}
-svg[data-mood=playful] .brow.r{transform:translateY(-3px)}
-svg[data-mood=sad] .dot,svg[data-mood=sad] .frown,svg[data-mood=sad] .brow{opacity:1}
-svg[data-mood=sad] .brow.l{transform:rotate(-14deg)}svg[data-mood=sad] .brow.r{transform:rotate(14deg)}
-svg[data-mood=thinking] .dot,svg[data-mood=thinking] .flat,svg[data-mood=thinking] .brow{opacity:1}
-svg[data-mood=thinking] .brow.l{transform:translateY(-3px)}svg[data-mood=thinking] .dot.r{transform:translate(1px,-1px)}
-svg[data-mood=furious] .brow{opacity:1}
-svg[data-mood=furious] .dot,svg[data-mood=furious] .open{opacity:1}
-svg[data-mood=furious] .dot{transform:scale(.8)}
-svg[data-mood=furious] .brow.l{transform:rotate(30deg) translateY(3px)}svg[data-mood=furious] .brow.r{transform:rotate(-30deg) translateY(3px)}
-svg[data-mood=furious] .open{transform:scale(1.25,1.1)}
+svg[data-mood=playful] .sc.r{opacity:0}svg[data-mood=playful] .brow.r{transform:translateY(-6px)}
+svg[data-mood=sad] .dot,svg[data-mood=sad] .frown,svg[data-mood=sad] .tear{opacity:1}
+svg[data-mood=sad] .brow.l{transform:rotate(-16deg)}svg[data-mood=sad] .brow.r{transform:rotate(16deg)}
+svg[data-mood=thinking] .dot,svg[data-mood=thinking] .flat,svg[data-mood=thinking] .sweat{opacity:1}
+svg[data-mood=thinking] .brow.l{transform:translateY(-7px)}svg[data-mood=thinking] .dot.r{transform:translate(2px,-2px)}
+svg[data-mood=furious] .dot,svg[data-mood=furious] .open,svg[data-mood=furious] .lid.a,svg[data-mood=furious] .fang,svg[data-mood=furious] .anger{opacity:1}
+svg[data-mood=furious] .heat{opacity:.5}svg[data-mood=furious] .fume{opacity:1}
+svg[data-mood=furious] .mask{fill:#ff9a86}svg[data-mood=furious] .sc{fill:#ffd2c8}
+svg[data-mood=furious] .dot{transform:scale(.75)}
+svg[data-mood=furious] .brow.l{transform:rotate(26deg) translateY(6px)}svg[data-mood=furious] .brow.r{transform:rotate(-26deg) translateY(6px)}
 svg[data-mood=furious] .body{animation:quake .12s linear infinite}
+svg[data-mood=furious] .hat{animation:hatrattle .1s linear infinite alternate}
 svg[data-mood=amused] .body{animation:laugh .3s ease-in-out 5}
 svg[data-mood=proud] .body{animation:puff .6s ease-out 1}
 svg[data-mood=surprised] .body{animation:jump .5s ease-out 1}
 svg[data-mood=playful] .body{animation:wiggle .5s ease-in-out 2}
 svg[data-mood=sad] .body{animation:sink 1.2s ease-out 1 forwards}
+svg[data-mood=amused] .mus,svg[data-mood=playful] .mus{animation:musWig .3s ease-in-out 4}
+@keyframes musWig{50%{scale:1.1 .88}}
+@keyframes hatrattle{to{scale:1.03 .97}}
 .talking .mascot-wrap{animation:float .9s ease-in-out infinite}
+.talking .mascot .mus{animation:musWig .32s ease-in-out infinite}
 .talking .mascot .x.open{opacity:0}
 .talking .mascot[data-mood=neutral] .x.open,.talking .mascot[data-mood=surprised] .x.open,.talking .mascot[data-mood=furious] .x.open,.talking .mascot[data-mood=stern] .x.open,.talking .mascot[data-mood=thinking] .x.open{opacity:1}
 .talking .mascot[data-mood=neutral] .x.flat{opacity:0}
 .talking .mascot .x.smile,.talking .mascot .x.grin,.talking .mascot .x.frown{animation:jaw .4s ease-in-out infinite alternate}
 @keyframes jaw{to{scale:1 1.3}}
-/* Yuz animatsiyasi: ko'z pirpiradi va qaraydi, gapirganda bosh va qoshlar harakatlanadi */
 .mascot .dot{animation:eyeIdle 6s ease-in-out infinite}
-@keyframes eyeIdle{0%,38%,60%,100%{scale:1 1;translate:0 0}44%,54%{translate:-2px 0}64%,74%{translate:2px 0}92%{scale:1 .1}96%{scale:1 1}}
+@keyframes eyeIdle{0%,38%,60%,100%{scale:1 1;translate:0 0}44%,54%{translate:-3px 0}64%,74%{translate:3px 0}92%{scale:1 .1}96%{scale:1 1}}
 .talking .mascot{animation:headBob 1.1s ease-in-out infinite}
 @keyframes headBob{50%{rotate:-2deg}}
 .talking .mascot .brow{animation:browTalk .55s ease-in-out infinite alternate}
-@keyframes browTalk{to{translate:0 -1.5px}}
+@keyframes browTalk{to{translate:0 -2px}}
 svg[data-mood=furious] .brow{animation:tremble .14s linear infinite alternate}
-@keyframes tremble{to{translate:0 -1px}}
+@keyframes tremble{to{translate:0 -1.5px}}
 svg[data-mood=happy] .cheek,svg[data-mood=amused] .cheek,svg[data-mood=proud] .cheek{animation:flush 1.8s ease-in-out infinite}
 @keyframes flush{50%{opacity:.55}}
-svg[data-mood=furious] .anger{opacity:1;animation:throb .5s ease-in-out infinite alternate}
+svg[data-mood=furious] .anger{animation:throb .5s ease-in-out infinite alternate}
 @keyframes throb{to{scale:1.2}}
-svg[data-mood=stern] .sweat,svg[data-mood=thinking] .sweat{opacity:1;animation:drip 1.4s ease-in infinite}
-svg[data-mood=sad] .tear{opacity:1;animation:drip 1.6s ease-in infinite}
-@keyframes drip{0%{translate:0 0;opacity:1}80%{opacity:1}100%{translate:0 12px;opacity:0}}
+svg[data-mood=furious] .fume circle{animation:steam 1s ease-out infinite}
+svg[data-mood=furious] .fume circle:nth-child(2){animation-delay:.33s}svg[data-mood=furious] .fume circle:nth-child(3){animation-delay:.66s}
+@keyframes steam{0%{translate:0 0;scale:.4;opacity:.9}100%{translate:0 -46px;scale:1.7;opacity:0}}
+svg[data-mood=stern] .sweat,svg[data-mood=thinking] .sweat{animation:drip 1.4s ease-in infinite}
+svg[data-mood=sad] .tear{animation:drip 1.6s ease-in infinite}
+@keyframes drip{0%{translate:0 0;opacity:1}80%{opacity:1}100%{translate:0 14px;opacity:0}}
 svg[data-mood=happy] .spark,svg[data-mood=proud] .spark{opacity:1;animation:twinkle 1.2s ease-in-out infinite}
 @keyframes twinkle{50%{scale:.5}}
+svg[data-mood=amused] .glint,svg[data-mood=proud] .glint{animation:twinkle .9s ease-in-out infinite}
 .who{font:italic 13px Georgia,serif;color:var(--mut);min-height:18px}
 .react{position:absolute;z-index:3;left:calc(50% - 11px);top:4px;font-size:24px;opacity:0;pointer-events:none}.react.show{animation:rise 1.2s ease-out forwards}
 /* Matn: kartusha, ikki tomonida oltin romb */
@@ -221,7 +241,6 @@ footer::before{content:"";position:absolute;left:16px;right:16px;top:0;height:5p
 @keyframes glow{0%,100%{text-shadow:0 0 0 #ffb54700}50%{text-shadow:0 0 14px #ffb54755}}
 @keyframes jig{0%,100%{transform:none}25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
 .cos{display:none}
-svg[data-c=ko] .cos-ko,svg[data-c=en] .cos-en,svg[data-c=ja] .cos-ja,svg[data-c=zh] .cos-zh,svg[data-c=tr] .cos-tr,svg[data-c=ru] .cos-ru,svg[data-c=de] .cos-de,svg[data-c=fr] .cos-fr,svg[data-c=es] .cos-es,svg[data-c=it] .cos-it,svg[data-c=ar] .cos-ar{display:inline}
 svg[data-mood=furious][data-r=loud] .body{animation:loudbump .18s ease-in-out infinite alternate}
 svg[data-mood=furious][data-r=cold] .body{animation:none;filter:saturate(.35) brightness(.8)}
 svg[data-mood=furious][data-r=stomp] .body{animation:stomp .25s ease-in-out infinite}
@@ -251,21 +270,7 @@ svg[data-mood=furious][data-r=dramatic] .body{animation:dram .2s linear infinite
 <div class="bar"><label class="box"><div><span>Uslub</span><select id="style"><option value="yumshoq">Yumshoq</option><option value="qattiq" selected>Qattiqqo'l</option><option value="shafqatsiz">Shafqatsiz</option></select></div></label><label class="box" id="lvbox"><div><span>Daraja</span><select id="level"></select></div></label><div class="box"><svg viewBox="0 0 44 44" class="ringsvg"><circle cx="22" cy="22" r="18" class="trk"/><circle id="ring" class="val" cx="22" cy="22" r="18" transform="rotate(-90 22 22)"/></svg><div><span>O'rtacha ball</span><b id="stat">—</b></div></div></div>
 <main class="stage">
  <div class="blk ustoz"><div class="who" id="who"></div>
- <div class="mascot-wrap" id="mw"><div class="door l"></div><div class="door r"></div><div class="react" id="react"></div><svg class="mascot" data-mood="neutral" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ee6c5"/><stop offset="1" stop-color="#7f8cff"/></linearGradient></defs><g class="body">
-<ellipse cx="32" cy="36" rx="22" ry="20" fill="url(#mg)"/><ellipse cx="16" cy="22" rx="6" ry="8" fill="url(#mg)" transform="rotate(-20 16 22)"/><ellipse cx="48" cy="22" rx="6" ry="8" fill="url(#mg)" transform="rotate(20 48 22)"/>
-<path class="x brow l" d="M18 23 Q24 20 29 23" stroke="#0b1020" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-<path class="x brow r" d="M35 23 Q40 20 46 23" stroke="#0b1020" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-<circle class="x dot l" cx="24" cy="32" r="3.6" fill="#0b1020"/><circle class="x dot r" cx="40" cy="32" r="3.6" fill="#0b1020"/>
-<path class="x arc l" d="M19 34 Q24 27 29 34" stroke="#0b1020" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-<path class="x arc r" d="M35 34 Q40 27 45 34" stroke="#0b1020" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-<circle class="x cheek l" cx="18" cy="40" r="3" fill="#ff7d9c"/><circle class="x cheek r" cx="46" cy="40" r="3" fill="#ff7d9c"/>
-<path class="x smile" d="M26 42 Q32 47 38 42" stroke="#0b1020" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-<path class="x flat" d="M27 43 L37 43" stroke="#0b1020" stroke-width="2.6" stroke-linecap="round"/>
-<path class="x frown" d="M26 47 Q32 41 38 47" stroke="#0b1020" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-<path class="x grin" d="M25 41 Q32 53 39 41 Z" fill="#0b1020"/><path class="x tg" d="M28 47 Q32 52 36 47 Z" fill="#ff7d9c"/>
-<ellipse class="x open" cx="32" cy="44" rx="3.6" ry="4.6" fill="#0b1020"/>
-<g class="cos cos-ko"><path d="M20 49 Q32 44 44 49 L46 64 L18 64Z" fill="#f6f2ea"/><path d="M26 49 L32 58 L38 49" fill="none" stroke="#e0495f" stroke-width="2"/><path d="M29 58 L25 66 M35 58 L39 66" stroke="#3f8f5e" stroke-width="2.2"/><path d="M18 60 L46 60" stroke="#3f8f5e" stroke-width="1.4" opacity=".7"/></g><g class="cos cos-en"><path d="M18 48 L32 64 L46 48 L46 64 L18 64Z" fill="#1f2a44"/><path d="M27 48 L32 56 L37 48Z" fill="#fff"/><path d="M30.5 54 L33.5 54 L34.5 63 L32 66 L29.5 63Z" fill="#8c1d2e"/></g><g class="cos cos-ja"><path d="M18 48 L34 62 L30 48Z" fill="#2b3a67"/><path d="M46 48 L30 62 L34 48Z" fill="#2b3a67"/><path d="M20 49 L32 60 L44 49 L46 64 L18 64Z" fill="#2b3a67" opacity=".9"/><path d="M26 50 L32 58 L38 50" fill="none" stroke="#f4efe6" stroke-width="2.2"/></g><g class="cos cos-zh"><path d="M18 50 Q32 43 46 50 L46 64 L18 64Z" fill="#b3202a"/><path d="M24 47 Q32 42 40 47" fill="none" stroke="#e0b13b" stroke-width="2"/><circle cx="32" cy="53" r="1.3" fill="#e0b13b"/><circle cx="32" cy="58" r="1.3" fill="#e0b13b"/><circle cx="32" cy="63" r="1.3" fill="#e0b13b"/></g><g class="cos cos-tr"><path d="M22 51 L32 64 L42 51 L42 64 L22 64Z" fill="#2d2a3a"/><path d="M28 50 L32 57 L36 50Z" fill="#fff"/><circle cx="32" cy="58" r="1.1" fill="#e0b13b"/><circle cx="32" cy="62" r="1.1" fill="#e0b13b"/><path d="M21 16 L43 16 L40 6 L24 6Z" fill="#c2233a"/><ellipse cx="32" cy="6" rx="8" ry="2" fill="#a51c2e"/><path d="M43 14 L47 22" stroke="#222" stroke-width="1.3"/><circle cx="47.5" cy="23" r="1.6" fill="#222"/></g><g class="cos cos-ru"><path d="M21 50 Q32 56 43 50 L43 64 L21 64Z" fill="#f6f1e4"/><path d="M21 58 L43 58" stroke="#c0392b" stroke-width="1.6"/><path d="M24 61 L26 61 M29 61 L31 61 M34 61 L36 61 M39 61 L41 61" stroke="#c0392b" stroke-width="1.6"/></g><g class="cos cos-de"><path d="M20 49 L44 49 L44 64 L20 64Z" fill="#3b6e4f"/><path d="M20 54 L44 54 M20 59 L44 59 M25 49 L25 64 M32 49 L32 64 M39 49 L39 64" stroke="#d9c27a" stroke-width="1" opacity=".75"/></g><g class="cos cos-fr"><path d="M18 48 Q32 44 46 48 L46 64 L18 64Z" fill="#f6f6f2"/><path d="M18 52 H46 M18 56 H46 M18 60 H46" stroke="#1f3c88" stroke-width="1.6"/><path d="M18 48 Q32 44 46 48" fill="none" stroke="#1f3c88" stroke-width="2.6"/></g><g class="cos cos-es"><path d="M22 50 Q32 55 42 50 L42 64 L22 64Z" fill="#fff"/><path d="M24 50 L32 63 L40 50Z" fill="#c81d25"/><circle cx="28" cy="53" r=".9" fill="#fff"/><circle cx="36" cy="53" r=".9" fill="#fff"/><circle cx="32" cy="58" r=".9" fill="#fff"/></g><g class="cos cos-it"><path d="M22 50 Q32 56 42 50 L42 64 L22 64Z" fill="#9fd3ef"/><path d="M19 50 Q32 60 45 50 L47 57 Q32 66 17 57Z" fill="#f4e3c1" stroke="#c9b48a" stroke-width=".8"/></g><g class="cos cos-ar"><path d="M20 48 Q32 44 44 48 L46 64 L18 64Z" fill="#f7f7f2"/><path d="M26 48 L32 55 L38 48" fill="none" stroke="#c9a24a" stroke-width="1.6"/><path d="M14 25 Q32 4 50 25 L50 28 Q32 19 14 28Z" fill="#f7f7f2"/><path d="M18 21 Q32 13 46 21" fill="none" stroke="#222" stroke-width="2.4"/></g>
-</g></svg></div><div class="ainame">Samsam</div></div>
+ <div class="mascot-wrap" id="mw"><div class="door l"></div><div class="door r"></div><div class="react" id="react"></div><svg class="mascot" data-mood="neutral" viewBox="0 0 256 256"></svg></div><div class="ainame">Samsam</div></div>
  <div class="blk matn"><div class="sub in" id="sub"></div>
  <button class="pill" id="replay" hidden>🔊 Qayta eshitish</button></div>
  <div class="blk tuzat"><div class="fix" id="fix" hidden></div></div>
@@ -369,8 +374,8 @@ async function start(btn){
  }catch(e){held=false;status('Mikrofonga ruxsat bering: '+e.message)}}
 // Eshik: taqillatish bilan ochiladi, sabrsizlansa o'zi itarib chiqadi
 function knockSound(){try{const c=new AudioContext();[0,.25].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=140;g.gain.setValueAtTime(.0001,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.4,c.currentTime+t+.01);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+t+.12);o.connect(g).connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.15)});setTimeout(()=>c.close(),900)}catch{}if(navigator.vibrate)navigator.vibrate(30)}
-function openDoor(burst){if(opened)return;opened=true;const mw=$('mw');mw.classList.toggle('burst',!!burst);mw.classList.add('opened');status('')}
-$('mw').onclick=()=>{if(opened||!LANG)return;knockSound();const mw=$('mw');mw.classList.remove('knock');void mw.offsetWidth;mw.classList.add('knock');
+function openDoor(burst){if(opened)return;opened=true;const mw=$('mw');mw.classList.toggle('burst',!!burst);mw.classList.add('opened');status('');setTimeout(avDress,burst?800:2300)}
+$('mw').onclick=e=>{if(opened){const t=e.target.closest&&e.target.closest('.hat,.mus');if(t)avFix(t.classList.contains('hat')?'hat':'mus');return}if(!LANG)return;knockSound();const mw=$('mw');mw.classList.remove('knock');void mw.offsetWidth;mw.classList.add('knock');
  if(++knocks>=2)setTimeout(()=>openDoor(false),350);else status('Yana bir marta taqillating...')};
 function stop(){held=false;if(rec?.state==='recording')rec.stop()}
 async function handle(blob){
@@ -385,7 +390,7 @@ async function handle(blob){
   const mine=add(a||b,'me');
   status("Ustoz o'ylayapti...");
   const msg={role:'user',content:'A: '+a+'\nB: '+b};
-  const r=await(await post('/api/chat',{lang:LANG,history:[...history,msg],level:S.level,style:$('style').value,voice,age:S.age||'',profile:S.profile||null})).json();
+  const r=await(await post('/api/chat',{lang:LANG,history:[...history,msg],level:S.level,style:$('style').value,voice,age:S.age||'',profile:S.profile||null,look:avLook})).json();
   if(r.ask_identity)asked=true;
   if(r.name){S.name=r.name;if(vp!=null)S.vp=vp}
   else if(!S.vp&&vp!=null)S.vp=vp;
@@ -401,7 +406,7 @@ async function handle(blob){
   const shown=canAnger&&r.has_mistake&&wrongStreak>=2&&base!=='furious'?'stern':base;
   setSub(r.speech);setMood(shown);if(r.humor)react('😂');
   if(canAnger&&(r.rage||(r.has_mistake&&wrongStreak>=3&&$('style').value==='shafqatsiz'))){rageFx();wrongStreak=0}
-  showFix(r);
+  showFix(r);const nt=avNotice((r.heard||'')+' '+(a||'')+' '+(b||''));if(nt)setTimeout(()=>avFix(nt),700);
   add(r.speech.map(s=>s.text).join('\n'));
   grade(r);
   speak(r.speech);status('');
@@ -452,7 +457,7 @@ function openLang(l){
  LANG=l;L=UI_LANGS[l];S=Object.assign({level:1,scores:[],levels:[],vp:null,name:null},readLang(l));S.level=clampLv(S.level);
  history=[];asked=false;lastSpeech=[];opened=false;knocks=0;wrongStreak=0;
  $('mw').className='mascot-wrap';clearTimeout(doorT);doorT=setTimeout(()=>{if(!opened){openDoor(true);if(S.age==='adult'||S.age==='young'){rageFx();status("Ustoz sabrsizlanib eshikni itarib chiqdi!")}else status("Ustoz eshikni ochdi, salom berdi!")}},25000);
- $('ttl').textContent='Guringlash'; const old=document.querySelector('#mw svg.mascot');if(old)old.outerHTML=faceSVG(l);const mz=document.querySelector('#mw .mascot');mz.dataset.r=RAGE_STYLE[l]||'quake';$('sml').textContent=L.name+' tili · '+L.exam;
+ $('ttl').textContent='Guringlash'; avGen++;avBusy=false;avLook={hat:'off',mus:'off'};const old=document.querySelector('#mw svg.mascot');if(old)old.outerHTML=faceSVG(l,false);const mz=document.querySelector('#mw .mascot');mz.dataset.r=RAGE_STYLE[l]||'quake';$('sml').textContent=L.name+' tili · '+L.exam;
  fillLevels();$('log').replaceChildren();$('fix').hidden=true;$('replay').hidden=true;$('sheet').hidden=true;
  $('menu').hidden=true;$('lesson').hidden=false;
  $('ptitle').textContent='Profil — '+L.name+' tili';
@@ -473,55 +478,99 @@ $('pform').onsubmit=e=>{e.preventDefault();if(!LANG)return;const name=cleanName(
 
 const RAGE_STYLE={"ko": "loud", "en": "loud", "ja": "cold", "zh": "stomp", "tr": "loud", "ru": "slam", "de": "stern", "fr": "dramatic", "es": "loud", "it": "dramatic", "ar": "cold"};
 
-// Har bir avatar uchun ifoda qatlamlari (rasm ustiga chiziladi)
-// Avatarlar kodda chiziladi (rasm emas). Har bir til: teri rangi, soch, kiyim, yoqa, bosh kiyimi.
-const AV={
- ko:{skin:'#fed0b8',hair:'#1d1a17',style:'bun',cloth:'#e4572e',collar:'hanbok',acc:'#ffd166'},
- en:{skin:'#f9c5a8',hair:'#8b5a2b',style:'short',cloth:'#2f4b7c',collar:'blazer',acc:'#c0392b',tie:1},
- ja:{skin:'#fbd4bb',hair:'#161616',style:'bun',cloth:'#3b5b92',collar:'kimono',acc:'#b5452b'},
- zh:{skin:'#fec9b0',hair:'#111111',style:'short',cloth:'#b3262b',collar:'mandarin',acc:'#f4c542'},
- tr:{skin:'#cf7c66',hair:'#1e1410',style:'short',cloth:'#264653',collar:'scarf',acc:'#2a9d8f'},
- ru:{skin:'#fcd0b6',hair:'#a86b3a',style:'ushanka',cloth:'#33413e',collar:'fur',acc:'#e8e1d5'},
- de:{skin:'#dabba3',hair:'#6b4b2e',style:'short',cloth:'#4d6b3f',collar:'blazer',acc:'#ffffff'},
- fr:{skin:'#fbd1b7',hair:'#4a2f1d',style:'long',cloth:'#2c3e50',collar:'blazer',acc:'#8e2b34',hat:'beret'},
- es:{skin:'#9f5b5c',hair:'#0f0c0a',style:'long',cloth:'#f4a261',collar:'scarf',acc:'#c1121f'},
- it:{skin:'#f9c6aa',hair:'#2b1d14',style:'short',cloth:'#2a9d8f',collar:'scarf',acc:'#f4f1de'},
- ar:{skin:'#e09f8c',hair:'#1b1b1b',style:'wrap',cloth:'#f5f5f0',collar:'thobe',acc:'#b3262b'}
+// Samsam: odam emas, o'ziga xos maxluq (tuxum shaklidagi olovrang, krem niqobli). Hamma tilda bitta xarakter:
+// g'azab, hazil va xarizma bir yuzda. Tilga o'tganda milliy bosh kiyim va mo'ylovni o'zi taqadi, noto'g'ri kiysa qo'li bilan to'g'irlaydi.
+let avN=0;
+const mirP=d=>`<path d="${d}" transform="matrix(-1 0 0 1 256 0)"/>`;
+const stk=(d,w,c)=>`<g fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"><path d="${d}"/>${mirP(d)}</g>`;
+const AVH={
+ ko:`<ellipse cx="128" cy="84" rx="66" ry="14" fill="#17171b" stroke="#3b3b45" stroke-width="2"/><path d="M104 82 L106 40 Q128 30 150 40 L152 82Z" fill="#26262e" stroke="#3b3b45" stroke-width="2"/><ellipse cx="128" cy="40" rx="22" ry="7" fill="#3a3a46"/><path d="M106 74 Q128 82 152 74" stroke="#c0392b" stroke-width="4" fill="none"/>`,
+ en:`<ellipse cx="128" cy="84" rx="54" ry="9" fill="#20242c"/><path d="M82 84 C80 28 176 28 174 84Z" fill="#2c313c"/><path d="M82 76 Q128 88 174 76 L174 84 Q128 96 82 84Z" fill="#c0392b"/><path d="M100 52 Q112 40 128 40" stroke="#fff" stroke-opacity=".22" stroke-width="3" fill="none"/>`,
+ ja:`<path d="M52 88 Q128 78 204 88 Q176 46 128 28 Q80 46 52 88Z" fill="#e3b86e" stroke="#a37a30" stroke-width="2.5"/><path d="M128 28 L100 84 M128 28 L128 82 M128 28 L156 84" stroke="#a37a30" stroke-width="1.6" opacity=".6" fill="none"/><path d="M66 82 Q128 90 190 82" stroke="#7a1f1f" stroke-width="4" fill="none"/><circle cx="128" cy="30" r="4" fill="#a37a30"/>`,
+ zh:`<path d="M86 86 C84 44 172 44 170 86Z" fill="#1d1d24"/><rect x="84" y="78" width="88" height="10" rx="4" fill="#2d2d38"/><path d="M92 66 Q128 56 164 66" stroke="#f4c542" stroke-width="3" fill="none"/><circle cx="128" cy="49" r="7" fill="#d62828"/><path d="M128 56 Q136 68 128 76" stroke="#d62828" stroke-width="3" fill="none"/>`,
+ tr:`<path d="M90 86 L100 42 L156 42 L166 86Z" fill="#c1272d"/><ellipse cx="128" cy="42" rx="28" ry="6" fill="#d7343a"/><ellipse cx="128" cy="86" rx="38" ry="5" fill="#8f1b20"/><path d="M128 42 Q174 38 178 76" stroke="#111" stroke-width="3" fill="none"/><rect x="174" y="74" width="8" height="16" rx="3" fill="#111"/>`,
+ ru:`<path d="M72 90 C66 42 98 30 128 30 C158 30 190 42 184 90Z" fill="#8d9096"/><path d="M72 90 L58 136 Q74 146 88 130Z" fill="#7b7e84"/><path d="M184 90 L198 136 Q182 146 168 130Z" fill="#7b7e84"/><path d="M90 60 l4 6 M110 46 l3 7 M146 46 l-3 7 M166 60 l-4 6" stroke="#aeb1b7" stroke-width="3" stroke-linecap="round"/><ellipse cx="128" cy="86" rx="58" ry="11" fill="#c9ccd1"/><circle cx="128" cy="62" r="8" fill="#e0b84a"/>`,
+ de:`<ellipse cx="128" cy="88" rx="60" ry="10" fill="#3f6234"/><path d="M92 86 L100 42 Q128 32 156 42 L164 86Z" fill="#4f7a40"/><path d="M94 78 Q128 88 162 78 L163 86 Q128 96 93 86Z" fill="#c9a24a"/><path d="M152 70 Q192 36 180 14 Q164 34 148 62Z" fill="#efe9d2" stroke="#b9b196" stroke-width="1.5"/>`,
+ fr:`<path d="M64 90 C58 52 98 34 138 38 C178 42 198 64 190 90 C168 80 88 82 64 90Z" fill="#8e2b34"/><path d="M64 90 C86 82 168 80 190 90 L188 97 C166 89 90 89 66 97Z" fill="#6f1f27"/><rect x="132" y="27" width="6" height="13" rx="3" fill="#6f1f27"/>`,
+ es:`<ellipse cx="128" cy="88" rx="78" ry="12" fill="#1e1e1e" stroke="#3b3b3b" stroke-width="2"/><rect x="102" y="46" width="52" height="42" rx="8" fill="#292420"/><rect x="102" y="74" width="52" height="8" fill="#c1121f"/><ellipse cx="128" cy="46" rx="26" ry="5" fill="#332d28"/>`,
+ it:`<path d="M68 92 C70 60 112 48 160 54 C188 58 194 78 190 94 C150 82 100 84 68 92Z" fill="#7d6b57"/><path d="M68 92 C66 101 100 101 128 99 L150 92Z" fill="#5d4e3e"/><circle cx="130" cy="54" r="5" fill="#5d4e3e"/><path d="M90 72 L100 66 M110 66 L120 60 M140 63 L150 63 M162 67 L172 71" stroke="#a79479" stroke-width="3" stroke-linecap="round"/>`,
+ ar:`<path d="M72 94 C66 44 98 32 128 32 C158 32 190 44 184 94 L198 144 L180 138 L176 98 L80 98 L76 138 L58 144Z" fill="#f6f5ef" stroke="#d3d2c6" stroke-width="2"/><ellipse cx="128" cy="68" rx="52" ry="8" fill="none" stroke="#1a1a1a" stroke-width="6"/><ellipse cx="128" cy="79" rx="54" ry="8" fill="none" stroke="#1a1a1a" stroke-width="6"/>`
 };
-function avCollar(a){const c=a.acc;switch(a.collar){
- case 'hanbok':return `<path d="M100 178 L128 226 L156 178 L156 188 L128 238 L100 188Z" fill="${c}"/><path d="M128 238 Q118 250 112 256" stroke="${c}" stroke-width="6" fill="none"/>`;
- case 'kimono':return `<path d="M96 178 L140 240 L160 178 L150 176 L128 218 L106 176Z" fill="#f3efe6"/><rect x="84" y="228" width="88" height="14" rx="3" fill="${c}"/>`;
- case 'mandarin':return `<rect x="104" y="166" width="48" height="16" rx="6" fill="${c}"/><path d="M128 182 L128 208" stroke="${c}" stroke-width="2" stroke-dasharray="4 4"/><circle cx="118" cy="194" r="3" fill="${c}"/><circle cx="138" cy="202" r="3" fill="${c}"/>`;
- case 'scarf':return `<path d="M98 172 Q128 192 158 172 L162 188 Q128 208 94 188 Z" fill="${c}"/><path d="M138 196 L150 244 L166 240 L156 192Z" fill="${c}"/>`;
- case 'fur':return `<path d="M84 182 Q128 154 172 182 Q180 200 160 196 Q128 178 96 196 Q76 200 84 182Z" fill="${c}"/><path d="M128 196 L128 256" stroke="#000" stroke-opacity=".3" stroke-width="2"/>`;
- case 'thobe':return `<path d="M106 178 Q128 196 150 178" stroke="${c}" stroke-width="6" fill="none"/><path d="M128 196 L128 226" stroke="#bbb" stroke-width="2"/>`;
- default:return `<path d="M104 180 L128 218 L152 180 Z" fill="#fff"/><path d="M96 180 L122 230 L104 256 L78 206Z" fill="#000" opacity=".18"/><path d="M160 180 L134 230 L152 256 L178 206Z" fill="#000" opacity=".18"/>`+(a.tie?`<path d="M124 218 L132 218 L136 242 L128 252 L120 242Z" fill="${c}"/>`:'');
-}}
-// Yuz: ifoda qatlamlari (CSS mood klasslari bilan boshqariladi) va gapirganda og'iz (ovoz bo'yicha)
-function faceSVG(l){const a=AV[l]||AV.ko;const dk='#1b1b1b',sk=a.skin;
- const st=(d,ex='')=>`<path class="x ${ex}" d="${d}" stroke="${dk}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
- const el=104,er=152,ey=112,by=96,mx=128,my=150;
- let back='';
- if(a.style==='bun')back+=`<circle cx="128" cy="40" r="17" fill="${a.hair}"/>`;
- if(a.style==='long')back+=`<path d="M70 104 L62 180 L86 180 L80 112Z" fill="${a.hair}"/><path d="M186 104 L194 180 L170 180 L176 112Z" fill="${a.hair}"/>`;
- const ears=`<ellipse cx="70" cy="116" rx="10" ry="14" fill="${sk}"/><ellipse cx="186" cy="116" rx="10" ry="14" fill="${sk}"/>`;
- const neck=`<rect x="112" y="158" width="32" height="44" rx="10" fill="${sk}"/><ellipse cx="128" cy="160" rx="26" ry="6" fill="#000" opacity=".12"/>`;
- const body=`<path d="M30 256 C30 200 66 184 96 178 L160 178 C190 184 226 200 226 256 Z" fill="${a.cloth}"/>`;
- let hair='';
- if(['bun','short','long'].includes(a.style))hair+=`<path d="M68 112 C62 52 92 40 128 40 C166 40 194 54 188 112 C180 84 160 74 128 74 C98 74 76 84 68 112 Z" fill="${a.hair}"/>`;
- if(a.style==='ushanka')hair+=`<path d="M72 96 C72 44 96 34 128 34 C160 34 184 44 184 96 L184 100 L72 100Z" fill="${a.acc}"/><path d="M72 100 L58 152 L84 142Z" fill="${a.acc}"/><path d="M184 100 L198 152 L172 142Z" fill="${a.acc}"/>`;
- if(a.style==='wrap')hair+=`<path d="M66 112 C60 48 92 36 128 36 C164 36 196 48 190 112 L190 104 C160 96 96 96 66 104Z" fill="#f7f4ec"/><path d="M66 84 C100 76 156 76 190 84 L190 90 C156 82 100 82 66 90Z" fill="${a.acc}"/>`;
- if(a.hat==='beret')hair+=`<path d="M68 100 C66 58 96 42 130 44 C166 46 190 60 186 96 C170 86 90 86 68 100Z" fill="${a.acc}"/>`;
- const feat=
-  `<ellipse class="x cheek" cx="92" cy="130" rx="9" ry="5" fill="#ff9aae"/><ellipse class="x cheek" cx="164" cy="130" rx="9" ry="5" fill="#ff9aae"/>`+
-  st(`M${el-10} ${by} Q${el} ${by-4} ${el+10} ${by}`,'brow l')+st(`M${er-10} ${by} Q${er} ${by-4} ${er+10} ${by}`,'brow r')+
-  `<circle class="x dot l" cx="${el}" cy="${ey}" r="5.5" fill="${dk}"/><circle class="x dot r" cx="${er}" cy="${ey}" r="5.5" fill="${dk}"/>`+
-  st(`M${el-8} ${ey} Q${el} ${ey-8} ${el+8} ${ey}`,'arc l')+st(`M${er-8} ${ey} Q${er} ${ey-8} ${er+8} ${ey}`,'arc r')+
-  `<path d="M126 122 Q130 130 126 134" stroke="#000" stroke-opacity=".35" stroke-width="2.5" fill="none" stroke-linecap="round"/>`+
-  st(`M${mx-12} ${my} Q${mx} ${my+9} ${mx+12} ${my}`,'smile')+st(`M${mx-9} ${my} L${mx+9} ${my}`,'flat')+st(`M${mx-10} ${my+6} Q${mx} ${my-3} ${mx+10} ${my+6}`,'frown')+
-  `<path class="x grin" d="M${mx-14} ${my-2} Q${mx} ${my+16} ${mx+14} ${my-2} Z" fill="${dk}"/><path class="x tg" d="M${mx-6} ${my+8} Q${mx} ${my+14} ${mx+6} ${my+8} Z" fill="#ff7d9c"/>`+
-  `<g class="x anger" stroke="#e53935" stroke-width="5" stroke-linecap="round" fill="none"><path d="M178 50 L190 62 M190 50 L178 62"/></g><path class="x sweat" d="M60 84 Q53 98 60 104 Q67 98 60 84Z" fill="#7fd3ff"/><path class="x tear" d="M96 124 Q92 134 96 138 Q100 134 96 124Z" fill="#7fd3ff"/><path class="x spark" d="M200 82 L203 74 L206 82 L214 85 L206 88 L203 96 L200 88 L192 85Z" fill="#ffd166"/><ellipse class="x open mouthOpen" cx="${mx}" cy="${my+3}" rx="7" ry="5" fill="${dk}"/>`;
- return `<svg class="mascot" data-mood="neutral" viewBox="0 0 256 256" aria-hidden="true"><g class="body" style="transform-origin:128px 128px">${back}${ears}${neck}${body}${avCollar(a)}<ellipse cx="128" cy="112" rx="58" ry="64" fill="${sk}"/>${hair}${feat}</g></svg>`;}
+const AVM={
+ ko:stk('M128 164 Q106 168 92 162 Q84 158 82 150',7,'#2a2a2e'),
+ en:stk('M128 164 Q108 160 92 166 Q80 172 76 162 Q74 154 82 154',8,'#3a2310'),
+ ja:stk('M128 161 Q112 158 98 163',3.5,'#111'),
+ zh:stk('M128 162 Q104 160 90 170 Q76 184 74 212',3.5,'#111'),
+ tr:`<g fill="#1c1008"><ellipse cx="106" cy="164" rx="27" ry="11" transform="rotate(6 106 164)"/><ellipse cx="150" cy="164" rx="27" ry="11" transform="rotate(-6 150 164)"/></g>`,
+ ru:`<path d="M128 158 Q96 150 78 172 Q74 190 82 198 Q92 180 108 176 Q120 172 128 174 Q136 172 148 176 Q164 180 174 198 Q182 190 178 172 Q160 150 128 158Z" fill="#cbb89c" stroke="#a8957a" stroke-width="2"/>`,
+ de:stk('M128 164 Q104 170 88 164 Q76 158 78 138',8,'#5b3a1e'),
+ fr:stk('M128 163 Q108 160 94 168',4,'#2b1a10')+`<circle cx="90" cy="170" r="3.5" fill="#2b1a10"/><circle cx="166" cy="170" r="3.5" fill="#2b1a10"/>`,
+ es:stk('M128 163 Q100 168 84 158 Q70 148 76 132 Q80 124 88 130',3.2,'#111'),
+ it:`<path d="M128 158 C108 154 88 160 84 173 C96 170 112 172 128 168 C144 172 160 170 172 173 C168 160 148 154 128 158Z" fill="#2a1a10"/>`,
+ ar:`<path d="M128 160 C110 156 94 160 88 170 C104 168 116 168 128 166 C140 168 152 168 168 170 C162 160 146 156 128 160Z" fill="#141414"/>`
+};
+const AVPOS={hat:[158,72],mus:[150,166]},AVREST=[212,214],AVSH=[188,182];
+const armD=(sx,sy,hx,hy)=>`M${sx} ${sy} Q${(sx+hx)/2+(hx>sx?14:-14)} ${(sy+hy)/2+16} ${hx} ${hy}`;
+function faceSVG(l,dress=true){
+ const u='av'+(++avN),dk='#2a1208';
+ const arm=(sx,sy,hx,hy,cls,t)=>`<g class="${cls}"><path class="armp" d="${armD(sx,sy,hx,hy)}" stroke="#e8571c" stroke-width="17" stroke-linecap="round" fill="none"/><g class="hand" transform="translate(${hx} ${hy})"><ellipse cx="${t*11}" cy="-7" rx="5" ry="8" fill="#ffe3c4" stroke="#e9a76a" stroke-width="2" transform="rotate(${t*35} ${t*11} -7)"/><circle r="13" fill="#ffe3c4" stroke="#e9a76a" stroke-width="2"/><path d="M-5 5 Q0 8 5 5" stroke="#e9a76a" stroke-width="2" fill="none"/></g></g>`;
+ const eye=(cx,s)=>`<circle class="sc ${s}" cx="${cx}" cy="128" r="17" stroke="${dk}" stroke-width="3.5"/><g class="x dot ${s}"><circle cx="${cx}" cy="128" r="8.5" fill="${dk}"/><circle cx="${cx+3.5}" cy="124" r="3" fill="#fff"/></g><path class="x arc ${s}" d="M${cx-15} 133 Q${cx} 113 ${cx+15} 133" stroke="${dk}" stroke-width="5.5" fill="none" stroke-linecap="round"/>`;
+ const lid=(cx,s)=>{const m=s==='l'?1:-1,X=x=>cx+m*(x-106);return `<g clip-path="url(#${u}${s})"><path class="x lid a" d="M${X(80)} 100 L${X(132)} 100 L${X(132)} 131 L${X(80)} 112Z" fill="#d9431a"/><path class="x lid s" d="M${X(80)} 100 L${X(132)} 100 L${X(132)} 119 L${X(80)} 119Z" fill="#e8571c"/></g>`};
+ const brow=(d,s)=>`<path class="brow ${s}" d="${d}" stroke="${dk}" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+ const mouth=(d,c)=>`<path class="x ${c}" d="${d}" stroke="${dk}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+ return `<svg class="mascot" data-mood="neutral" ${dress?'':'data-hat="off" data-mus="off"'} viewBox="0 0 256 256" aria-hidden="true"><defs>
+ <radialGradient id="${u}b" cx=".38" cy=".28" r=".85"><stop offset="0" stop-color="#ffb35c"/><stop offset=".55" stop-color="#f2692b"/><stop offset="1" stop-color="#cf3a17"/></radialGradient>
+ <clipPath id="${u}l"><circle cx="106" cy="128" r="17"/></clipPath><clipPath id="${u}r"><circle cx="150" cy="128" r="17"/></clipPath></defs>
+ <g class="body">
+ <ellipse cx="98" cy="240" rx="22" ry="9" fill="#3b1a0e"/><ellipse cx="158" cy="240" rx="22" ry="9" fill="#3b1a0e"/>
+ <ellipse cx="52" cy="134" rx="14" ry="18" fill="#e8571c"/><ellipse cx="52" cy="136" rx="7" ry="10" fill="#ff9d8a"/><ellipse cx="204" cy="134" rx="14" ry="18" fill="#e8571c"/><ellipse cx="204" cy="136" rx="7" ry="10" fill="#ff9d8a"/>
+ <ellipse cx="128" cy="154" rx="74" ry="84" fill="url(#${u}b)"/>
+ <ellipse class="x heat" cx="128" cy="154" rx="74" ry="84" fill="#ff1f12"/>
+ <ellipse cx="128" cy="214" rx="42" ry="22" fill="#ffc78a" opacity=".55"/>
+ <path d="M70 176 Q60 200 74 224 M186 176 Q196 200 182 224" stroke="#b8300f" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/>
+ <path d="M128 212 L104 200 Q98 210 104 224 Z M128 212 L152 200 Q158 210 152 224 Z" fill="#14b8a6" stroke="#0b7a6e" stroke-width="2.5" stroke-linejoin="round"/><circle cx="128" cy="212" r="7" fill="#0f9e8f" stroke="#0b7a6e" stroke-width="2.5"/>
+ ${arm(68,182,44,214,'armL',-1)}
+ <ellipse class="mask" cx="128" cy="150" rx="57" ry="50"/>
+ <ellipse class="x cheek" cx="84" cy="168" rx="11" ry="6.5" fill="#ff8fa3"/><ellipse class="x cheek" cx="172" cy="168" rx="11" ry="6.5" fill="#ff8fa3"/>
+ ${eye(106,'l')}${eye(150,'r')}${lid(106,'l')}${lid(150,'r')}
+ ${brow('M86 105 Q104 94 124 103','l')}${brow('M132 103 Q152 94 170 105','r')}
+ <ellipse cx="128" cy="151" rx="9.5" ry="7" fill="#e2571f"/><ellipse cx="125" cy="148.5" rx="3" ry="1.8" fill="#fff" opacity=".7"/>
+ ${mouth('M110 178 Q128 196 146 178','smile')}${mouth('M113 184 L143 184','flat')}${mouth('M110 192 Q128 174 146 192','frown')}
+ <path class="x grin" d="M106 176 Q128 208 150 176Z" fill="#4a1313"/><path class="x tg" d="M118 192 Q128 202 138 192Z" fill="#ff7d9c"/>
+ <ellipse class="x open mouthOpen" cx="128" cy="186" rx="12" ry="5" fill="#4a1313"/>
+ <path class="x fang" d="M112 180 L119 180 L115.5 191Z M137 180 L144 180 L140.5 191Z" fill="#fff" stroke="#fff" stroke-width="1"/>
+ <path class="x glint" d="M150 170 L152 164 L154 170 L160 172 L154 174 L152 180 L150 174 L144 172Z" fill="#ffe27a"/>
+ <g class="x anger" stroke="#e53935" stroke-width="6" stroke-linecap="round" fill="none"><path d="M212 84 L226 98 M226 84 L212 98"/></g>
+ <path class="x sweat" d="M182 98 Q174 112 182 120 Q190 112 182 98Z" fill="#7fd3ff"/><path class="x tear" d="M92 150 Q85 160 92 168 Q99 160 92 150Z" fill="#7fd3ff"/>
+ <path class="x spark" d="M38 80 L41 70 L44 80 L54 83 L44 86 L41 96 L38 86 L28 83Z" fill="#ffd166"/><path class="x spark" d="M214 62 L216 55 L218 62 L225 64 L218 66 L216 73 L214 66 L207 64Z" fill="#ffd166"/>
+ <g class="x fume" fill="#fff" fill-opacity=".85"><circle cx="38" cy="106" r="9"/><circle cx="34" cy="106" r="7"/><circle cx="42" cy="106" r="6"/></g><g class="x fume" fill="#fff" fill-opacity=".85"><circle cx="218" cy="106" r="9"/><circle cx="222" cy="106" r="7"/><circle cx="214" cy="106" r="6"/></g>
+ <g class="mus">${AVM[l]||AVM.ko}</g>
+ <g class="hat">${AVH[l]||AVH.ko}</g>
+ ${arm(AVSH[0],AVSH[1],AVREST[0],AVREST[1],'armR',1)}
+ </g></svg>`}
+// --- Samsam o'zi kiyinadi va xatosini qo'li bilan to'g'irlaydi ---
+let avLook={hat:'off',mus:'off'},avBusy=false,avGen=0;
+const AVWRONG={hat:['tilt','low','back'],mus:['tilt','flip','low']};
+const avSvg=()=>document.querySelector('#mw .mascot');
+const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
+function armSet(sv,hx,hy){const g=sv.querySelector('.armR');if(!g)return;g.querySelector('.armp').setAttribute('d',armD(AVSH[0],AVSH[1],hx,hy));g.querySelector('.hand').setAttribute('transform',`translate(${hx.toFixed(1)} ${hy.toFixed(1)})`)}
+async function armTween(sv,a,b,ms){const t0=performance.now();for(;;){await sleep(16);if(!sv.isConnected)return;const k=Math.min(1,(performance.now()-t0)/ms),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;armSet(sv,a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e);if(k>=1)return}}
+async function avAct(sv,kind,to){const tg=AVPOS[kind],off=[tg[0]+8,tg[1]-6];
+ await armTween(sv,AVREST,tg,420);if(!sv.isConnected)return;sv.dataset[kind]=to;avLook[kind]=to;
+ for(let i=0;i<2;i++){await armTween(sv,tg,off,120);await armTween(sv,off,tg,120)}
+ await armTween(sv,tg,AVREST,380)}
+async function avDress(){const sv=avSvg(),g=avGen;if(!sv||avBusy)return;avBusy=true;
+ try{for(const k of ['hat','mus']){if(g!==avGen||!sv.isConnected)return;const w=Math.random()<.6;await avAct(sv,k,w?AVWRONG[k][Math.floor(Math.random()*3)]:'on');await sleep(250)}}
+ finally{avBusy=false}}
+async function avFix(which){const sv=avSvg();if(!sv||avBusy||!opened)return false;
+ const ks=(which==='both'?['hat','mus']:[which]).filter(k=>avLook[k]!=='on'&&avLook[k]!=='off');if(!ks.length)return false;
+ avBusy=true;try{for(const k of ks){if(!sv.isConnected)return false;await avAct(sv,k,'on');await sleep(150)}react('✋')}finally{avBusy=false}return true}
+// O'quvchi bosh kiyim yoki mo'ylov haqida aytganini matndan topadi
+function avNotice(txt){const t=String(txt||'').toLowerCase().replace(/[ʻʼ’‘`´]/g,"'");
+ const h=/shapka|shlyapa|qalpoq|kepka|bosh ?kiyim|telpak|\bhat\b|\bcap\b|beret|sombrero|şapka|fes\b|шапк|шляп|кепк|모자|帽|ぼうし|chapeau|cappello|mütze|\bhut\b|قبع/.test(t),
+  m=/mo'?ylov|moylov|moustache|mustache|schnurrbart|bigote|baffi|bıyık|bıyik|усы|ус\b|усик|수염|ひげ|髭|胡子|شارب/.test(t),
+  w=/qiyshiq|qiyshay|egri|teskari|crooked|upside|straighten|schief|криво|перекош|歪|삐뚤|거꾸로|曲が|逆さ|de travers|storto|chueco|eğri/.test(t);
+ if(h&&m)return 'both';if(h)return 'hat';if(m)return 'mus';if(w)return 'both';return null}
 // Akkaunt: Supabase Auth va tilustoz jadvallari (REST orqali, kutubxonasiz)
 const SB_URL='https://qdvpikjhlzedazocesjc.supabase.co',SB_KEY='sb_publishable_rSnyuiYkqXYXecyVu-1Vfg_XXbVeZH_',AUTH_KEY='tilustoz.auth';
 let AUTH=null;try{AUTH=JSON.parse(localStorage[AUTH_KEY])||null}catch{}
