@@ -389,8 +389,10 @@ async function handle(blob){
   const voice={match,name:S.name,identity_pending:!asked&&!S.name&&(match==='new'||match==='different')};
   const mine=add(a||b,'me');
   status("Ustoz o'ylayapti...");
+  const nt=avNotice((a||'')+' '+(b||''));const wr=nt?(nt==='both'?['hat','mus']:[nt]).filter(k=>avLook[k]!=='on'&&avLook[k]!=='off'):[];
+  const lookNow={...avLook,fixed:wr.length>0};wr.forEach(k=>lookNow[k]='on');if(wr.length)avFix(nt);
   const msg={role:'user',content:'A: '+a+'\nB: '+b};
-  const r=await(await post('/api/chat',{lang:LANG,history:[...history,msg],level:S.level,style:$('style').value,voice,age:S.age||'',profile:S.profile||null,look:avLook})).json();
+  const r=await(await post('/api/chat',{lang:LANG,history:[...history,msg],level:S.level,style:$('style').value,voice,age:S.age||'',profile:S.profile||null,look:lookNow})).json();
   if(r.ask_identity)asked=true;
   if(r.name){S.name=r.name;if(vp!=null)S.vp=vp}
   else if(!S.vp&&vp!=null)S.vp=vp;
@@ -406,7 +408,7 @@ async function handle(blob){
   const shown=canAnger&&r.has_mistake&&wrongStreak>=2&&base!=='furious'?'stern':base;
   setSub(r.speech);setMood(shown);if(r.humor)react('😂');
   if(canAnger&&(r.rage||(r.has_mistake&&wrongStreak>=3&&$('style').value==='shafqatsiz'))){rageFx();wrongStreak=0}
-  showFix(r);const nt=avNotice((r.heard||'')+' '+(a||'')+' '+(b||''));if(nt)setTimeout(()=>avFix(nt),700);
+  showFix(r);
   add(r.speech.map(s=>s.text).join('\n'));
   grade(r);
   speak(r.speech);status('');

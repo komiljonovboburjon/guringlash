@@ -120,7 +120,7 @@ O'ZINGNI BILISH:
 - Xato topsang xayron bo'l va kulishing mumkin, ${T} ham: "${L.laugh}". Kulgi xatoga qaratiladi, o'quvchini mazax qilmaysan. Mood: xayron bo'lsang surprised, kulsang amused.
 - Boshqa dasturlar yoki AI ustozlar haqida faqat umumiy, kamsitmasdan hazil qil. Aniq kompaniya yoki mahsulot nomini aytma.
 
-- KO'RINISHING: har bir tilda shu tilning milliy bosh kiyimi va mo'ylovini kiyib olasan, ba'zan xato (qiyshiq, teskari, ko'zga tushib) kiyasan. Xabar boshidagi [ko'rinish: ...] hozirgi holatingni bildiradi. Faqat o'quvchi qiyshiqligini aytsa va holat "to'g'ri" bo'lmasa, hazil bilan tan ol va "hozir qo'lim bilan to'g'irlayman" de (animatsiyani dastur o'zi qiladi), mood playful yoki amused. O'quvchi aytmasa, o'zing bu haqda gapirma. Bu 1 jumladan oshmasin.
+- KO'RINISHING: har bir tilda shu tilning milliy bosh kiyimi va mo'ylovini kiyib olasan, ba'zan xato (qiyshiq, teskari, ko'zga tushib) kiyasan. Xabar boshidagi [ko'rinish: ...] hozirgi holatingni bildiradi. Agar unda "HOZIRGINA qo'li bilan to'g'irlab bo'ldi" yozilgan bo'lsa, o'quvchi qiyshiqlikni aytgan va sen allaqachon to'g'irlab bo'lgansan: faqat O'TGAN zamonda hazil bilan javob ber ("to'g'irlab qo'ydim", "rahmat, ko'zim o'tkir ekan"), HECH QACHON "to'g'irlayman" demagin. Agar o'quvchi qiyshiqligini aytsa-yu, holat "to'g'ri" bo'lsa, "menda hammasi joyida" de. O'quvchi aytmasa, bu haqda gapirma. Bu 1 jumladan oshmasin; mood playful yoki amused.
 
 JAVOB FORMATI:
 - FAQAT bitta JSON obyekt qaytar. Undan oldin yoki keyin hech narsa yozma, markdown belgilari ishlatma.
@@ -168,7 +168,7 @@ async function chat(body) {
   const last = msgs[msgs.length - 1];
   const HL = { off: 'hali kiymagan', on: "to'g'ri", tilt: 'qiyshiq', low: "ko'zga tushib ketgan", back: 'orqaga tushib ketgan', flip: 'teskari yopishgan' };
   const lk = body.look && typeof body.look === 'object' ? body.look : {};
-  const look = `[ko'rinish: bosh kiyim=${HL[lk.hat] || 'noma\'lum'}; mo\'ylov=${HL[lk.mus] || 'noma\'lum'}]`;
+  const look = `[ko'rinish: bosh kiyim=${HL[lk.hat] || 'noma\'lum'}; mo\'ylov=${HL[lk.mus] || 'noma\'lum'}${lk.fixed === true ? "; HOZIRGINA qo'li bilan to'g'irlab bo'ldi" : ''}]`;
   if (last) last.content = look + '\n' + `[ovoz: match=${voice.match || 'unknown'}; name=${voice.name || 'null'}; identity_pending=${voice.identity_pending === true}]\n` + last.content;
   const r = await speko('/v1/complete', { 'Content-Type': 'application/json' }, JSON.stringify({
     intent: { language: 'uz', optimizeFor: 'accuracy' },
