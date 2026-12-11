@@ -202,12 +202,14 @@ const MOOD_TTS = {
   thinking: ['Speak slowly and thoughtfully, hesitating, pausing as if working it out.', 0.92],
   neutral: ['Speak clearly in a friendly, calm teacher voice.', 1.0],
 };
+const ACCENT = { ko:'Korean', ja:'Japanese', zh:'Mandarin Chinese', fr:'French', en:'English', es:'Spanish', it:'Italian', de:'German', tr:'Turkish', ru:'Russian', ar:'Arabic' };
+function ttsInstr(lang,target,mt){const L=lang==='uz'?'Uzbek':(ACCENT[target]||'Korean');return 'Pronounce as a native '+L+' speaker with natural rhythm, intonation and a clear accent, never robotic or flat. '+(mt?mt[0]:'Speak clearly in a friendly, calm teacher voice.')+' Show the emotion strongly in the voice; vary pitch and pace within sentences.';}
 // lang: "uz" yoki "tg" (maqsad til); target: til kodi (ko, en, ja, zh)
 async function tts({ text, lang, target, mood }) {
   const mt = MOOD_TTS[mood] || null;
   const code = lang === 'uz' ? 'uz' : (LANGS[target] ? target : 'ko');
   const r = await speko('/v1/synthesize', { 'Content-Type': 'application/json' }, JSON.stringify({
-    text, intent: { language: code }, model: TTS_MODEL, ...(mt && { instructions: mt[0], speed: mt[1] }), ...((TTS_VOICES[target] || TTS_VOICE) && { voice: TTS_VOICES[target] || TTS_VOICE }),
+    text, intent: { language: code }, model: TTS_MODEL, instructions: ttsInstr(lang,target,mt), ...(mt && { speed: mt[1] }), ...((TTS_VOICES[target] || TTS_VOICE) && { voice: TTS_VOICES[target] || TTS_VOICE }),
     constraints: { allowedProviders: { tts: ['openai'] } },
   }));
   let audio = Buffer.from(await r.arrayBuffer());

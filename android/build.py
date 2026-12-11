@@ -28,7 +28,9 @@ function speko(path,headers,body){return new Promise((ok,no)=>{const id=++seq;pe
  const bytes=typeof body==='string'?new TextEncoder().encode(body):body;Android.post(id,path,JSON.stringify(headers),b64(bytes))})}
 '''+logic+'''
 function pcmToWav16(pcm,rate){const v=new Int16Array(pcm.buffer,0,pcm.length>>1);return toWav(Array.from(v,x=>x/32767),rate)}
-async function tts({text,lang,target,mood}){const mt=MOOD_TTS[mood]||null;const code=lang==='uz'?'uz':(LANGS[target]?target:'ko');const r=await speko('/v1/synthesize',{'Content-Type':'application/json'},JSON.stringify({text,intent:{language:code},model:TTS_MODEL,voice:TTS_VOICES[target]||'coral',...(mt&&{instructions:mt[0],speed:mt[1]}),constraints:{allowedProviders:{tts:['openai']}}}));
+const ACCENT = { ko:'Korean', ja:'Japanese', zh:'Mandarin Chinese', fr:'French', en:'English', es:'Spanish', it:'Italian', de:'German', tr:'Turkish', ru:'Russian', ar:'Arabic' };
+function ttsInstr(lang,target,mt){const L=lang==='uz'?'Uzbek':(ACCENT[target]||'Korean');return 'Pronounce as a native '+L+' speaker with natural rhythm, intonation and a clear accent, never robotic or flat. '+(mt?mt[0]:'Speak clearly in a friendly, calm teacher voice.')+' Show the emotion strongly in the voice; vary pitch and pace within sentences.';}
+async function tts({text,lang,target,mood}){const mt=MOOD_TTS[mood]||null;const code=lang==='uz'?'uz':(LANGS[target]?target:'ko');const r=await speko('/v1/synthesize',{'Content-Type':'application/json'},JSON.stringify({text,intent:{language:code},model:TTS_MODEL,voice:TTS_VOICES[target]||'coral',instructions:ttsInstr(lang,target,mt),...(mt&&{speed:mt[1]}),constraints:{allowedProviders:{tts:['openai']}}}));
  const type=r.headers.get('content-type')||'audio/mpeg',u=new Uint8Array(await r.arrayBuffer());
  return type.includes('pcm')?pcmToWav16(u,Number(type.match(/rate=(\\d+)/)?.[1]||24000)):new Blob([u],{type})}
 async function api(path,opt){const u=new URL(path,'https://x'),json=o=>({json:async()=>o});
