@@ -337,6 +337,8 @@ body:has(#lesson:not([hidden])) #tabs{display:none}
 #tp .g{display:flex;flex-wrap:wrap;gap:6px}
 #tp button{border:2px solid #e5e5e5;border-bottom-width:4px;background:#fff;border-radius:10px;padding:7px 10px;font:800 13px 'Nunito',system-ui,sans-serif;color:#3c3c3c}
 #tp button.r{background:#d9381e;color:#fff;border-color:#a82612}
+
+.mascot[data-nomus] .mus{display:none!important}
 </style></head><body>
 
 <!-- Bosh menyu: tilni tanlash -->
@@ -409,6 +411,7 @@ body:has(#lesson:not([hidden])) #tabs{display:none}
 <svg id="cracks" viewBox="0 0 400 760" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"><path d="M200 380 L172 330 L150 300 L118 280"/><path d="M200 380 L230 340 L262 318 L300 300"/><path d="M200 380 L190 430 L160 470 L120 500"/><path d="M200 380 L240 420 L276 452 L320 470"/><path d="M172 330 L160 290 L140 262"/><path d="M262 318 L270 280 L300 240"/><path d="M160 470 L140 520 L150 560"/><path d="M276 452 L300 500 L286 540"/></g></svg>
 <div class="sheet" id="sheet" hidden><div class="grab"></div><div class="sh-head"><b>Suhbat tarixi</b><button class="icon" id="hclose" title="Yopish">✕</button></div><div id="log"></div></div>
 <script>
+var NOMUS=['ko','ja','zh'];
 const $=id=>document.getElementById(id),btns=[...document.querySelectorAll('.talk')];
 // Tillar (ko'rsatish uchun; javob mantig'i serverda)
 const UI_LANGS={
@@ -501,7 +504,7 @@ async function handle(blob){
   const voice={match,name:S.name,identity_pending:!asked&&!S.name&&(match==='new'||match==='different')};
   const mine=add(a||b,'me');
   status("Ustoz o'ylayapti...");
-  const nt=avNotice((a||'')+' '+(b||''));const wr=nt?(nt==='both'?['hat','mus']:[nt]).filter(k=>avLook[k]!=='on'&&avLook[k]!=='off'):[];
+  const nt=avNotice((a||'')+' '+(b||''));const wr=nt?(nt==='both'?['hat','mus']:[nt]).filter(k=>avLook[k]!=='on'&&avLook[k]!=='off'&&avLook[k]!=='none'):[];
   const lookNow={...avLook,fixed:wr.length>0};wr.forEach(k=>lookNow[k]='on');if(wr.length)avFix(nt);
   const msg={role:'user',content:'A: '+a+'\nB: '+b};
   const r=await(await post('/api/chat',{lang:LANG,history:[...history,msg],level:S.level,style:$('style').value,voice,age:S.age||'',profile:S.profile||null,look:lookNow})).json();
@@ -572,7 +575,7 @@ function openLang(l){
  LANG=l;L=UI_LANGS[l];S=Object.assign({level:1,scores:[],levels:[],vp:null,name:null},readLang(l));S.level=clampLv(S.level);
  history=[];asked=false;lastSpeech=[];opened=false;knocks=0;wrongStreak=0;
  $('mw').className='mascot-wrap';clearTimeout(doorT);doorT=setTimeout(()=>{if(!opened){openDoor(true);if(S.age==='adult'||S.age==='young'){rageFx();status("Ustoz sabrsizlanib eshikni itarib chiqdi!")}else status("Ustoz eshikni ochdi, salom berdi!")}},25000);
- $('ttl').textContent='Guringlash'; avGen++;avBusy=false;avLook={hat:'off',mus:'off'};const old=document.querySelector('#mw svg.mascot');if(old)old.outerHTML=faceSVG(l,false);const mz=document.querySelector('#mw .mascot');mz.dataset.r=RAGE_STYLE[l]||'quake';$('sml').textContent=L.name+' tili · '+L.exam;
+ $('ttl').textContent='Guringlash'; avGen++;avBusy=false;avLook={hat:'off',mus:NOMUS.includes(l)?'none':'off'};const old=document.querySelector('#mw svg.mascot');if(old)old.outerHTML=faceSVG(l,false);const mz=document.querySelector('#mw .mascot');mz.dataset.r=RAGE_STYLE[l]||'quake';$('sml').textContent=L.name+' tili · '+L.exam;
  fillLevels();$('log').replaceChildren();$('fix').hidden=true;$('replay').hidden=true;$('sheet').hidden=true;
  $('menu').hidden=true;$('lesson').hidden=false;
  $('ptitle').textContent='Profil — '+L.name+' tili';
@@ -676,10 +679,10 @@ async function avAct(sv,kind,to){const tg=AVPOS[kind],off=[tg[0]+8,tg[1]-6];
  for(let i=0;i<2;i++){await armTween(sv,tg,off,120);await armTween(sv,off,tg,120)}
  await armTween(sv,tg,AVREST,380)}
 async function avDress(){const sv=avSvg(),g=avGen;if(!sv||avBusy)return;avBusy=true;
- try{for(const k of ['hat','mus']){if(g!==avGen||!sv.isConnected)return;const w=Math.random()<.6;await avAct(sv,k,w?AVWRONG[k][Math.floor(Math.random()*3)]:'on');await sleep(250)}}
+ try{for(const k of (NOMUS.includes(LANG)?['hat']:['hat','mus'])){if(g!==avGen||!sv.isConnected)return;const w=Math.random()<.6;await avAct(sv,k,w?AVWRONG[k][Math.floor(Math.random()*3)]:'on');await sleep(250)}}
  finally{avBusy=false}}
 async function avFix(which){const sv=avSvg();if(!sv||avBusy||!opened)return false;
- const ks=(which==='both'?['hat','mus']:[which]).filter(k=>avLook[k]!=='on'&&avLook[k]!=='off');if(!ks.length)return false;
+ const ks=(which==='both'?['hat','mus']:[which]).filter(k=>avLook[k]!=='on'&&avLook[k]!=='off'&&avLook[k]!=='none');if(!ks.length)return false;
  avBusy=true;try{for(const k of ks){if(!sv.isConnected)return false;await avAct(sv,k,'on');await sleep(150)}react('✋')}finally{avBusy=false}return true}
 // O'quvchi bosh kiyim yoki mo'ylov haqida aytganini matndan topadi
 function avNotice(txt){const t=String(txt||'').toLowerCase().replace(/[ʻʼ’‘`´]/g,"'");
@@ -849,4 +852,8 @@ renderMenu();renderAcct();
  // darsdan menyuga qaytganda tab holati
  const ob=new MutationObserver(()=>{if(!g('lesson').hidden)return;if(g('menu').hidden&&g('yol').hidden&&g('liga').hidden){curTab('menu');renderMenu();renderAcct()}});ob.observe(g('lesson'),{attributes:true,attributeFilter:['hidden']});
 })();
+
+/* mo'ylov faqat unga yarashadigan tillarda */
+(function(){const fs=window.faceSVG;window.faceSVG=function(l,d){const x=fs.apply(this,arguments);return NOMUS.includes(l)?x.replace('<svg','<svg data-nomus="1"'):x};
+ const an=window.avNotice;window.avNotice=function(t){let r=an(t);if(NOMUS.includes(LANG)){if(r==='mus')r=null;else if(r==='both')r='hat'}return r}})();
 </script></body></html>
