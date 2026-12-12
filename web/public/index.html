@@ -339,6 +339,32 @@ body:has(#lesson:not([hidden])) #tabs{display:none}
 #tp button.r{background:#d9381e;color:#fff;border-color:#a82612}
 
 .mascot[data-nomus] .mus{display:none!important}
+
+/* ===== To'liq ekran (eshik ochilgandan keyin) ===== */
+body.imm #lesson>header{position:fixed;top:0;left:0;right:0;z-index:6;background:transparent;border:0;padding:14px 16px}
+body.imm #lesson>header h1,body.imm #lesson>header small{color:#fff}
+body.imm .bar{display:none}
+body.imm #mw{position:fixed!important;inset:0;width:100vw!important;height:100vh!important;border-radius:0!important;border:0!important;display:flex;align-items:center;justify-content:center;padding:0!important;box-shadow:none!important;animation:none!important}
+body.imm #mw svg.mascot{width:min(92vw,400px);margin-top:-14vh}
+body.imm .stage{position:fixed;left:0;right:0;bottom:128px;z-index:5;overflow:visible;padding:0 16px}
+body.imm .stage .who{display:none}
+body.imm #sub{background:#ffffffee;border-radius:18px;padding:14px 16px;box-shadow:0 5px 0 #0003;color:#3c3c3c}
+body.imm footer{position:fixed;bottom:0;left:0;right:0;z-index:6;background:transparent;border:0}
+body.imm #status{color:#fff}
+body.imm .door{display:none!important}
+body.imm .hint,body.imm #status{color:#fff!important}
+body.imm #replay{margin-top:8px}
+
+body.imm .talk{display:none!important}
+body.imm .stage{pointer-events:none;bottom:96px}body.imm .stage .blk,body.imm .stage button{pointer-events:auto}
+body.imm footer{pointer-events:none;padding-bottom:20px}
+body.imm .hint{font:800 15px 'Nunito',system-ui,sans-serif!important;color:#fff!important;text-shadow:0 1px 3px #0006}
+body.imm .wave{margin-bottom:4px}
+body.imm #mw,body.imm #mw *{pointer-events:none!important}
+body.imm #mw .hat,body.imm #mw .hat *,body.imm #mw .mus,body.imm #mw .mus *{pointer-events:auto!important}
+#tapzone{display:none;position:fixed;inset:0;z-index:4;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body.imm #tapzone{display:block}
+body.imm.recz #mw{filter:brightness(1.06)}
 </style></head><body>
 
 <!-- Bosh menyu: tilni tanlash -->
@@ -379,7 +405,7 @@ body:has(#lesson:not([hidden])) #tabs{display:none}
 <h3>STREAK</h3><div class="g"><button data-a="st+">+1 kun</button><button data-a="st0">Tozalash</button></div>
 </div>
 <!-- Dars ekrani -->
-<div id="lesson" hidden>
+<div id="lesson" hidden><div id="tapzone" aria-label="Gapirish uchun ekranga tegib turing" role="button"></div>
 <header><button class="icon" id="home" title="Bosh menyu">☰</button><div><h1 id="ttl">Guringlash</h1><small id="sml"></small></div><div class="sp"></div><button class="icon" id="hist" title="Suhbat tarixi">💬</button><button class="icon" id="reset" title="Tozalash">↺</button></header>
 <div class="bar"><label class="box"><div><span>Uslub</span><select id="style"><option value="yumshoq">Yumshoq</option><option value="qattiq" selected>Qattiqqo'l</option><option value="shafqatsiz">Shafqatsiz</option></select></div></label><label class="box" id="lvbox"><div><span>Daraja</span><select id="level"></select></div></label><div class="box"><svg viewBox="0 0 44 44" class="ringsvg"><circle cx="22" cy="22" r="18" class="trk"/><circle id="ring" class="val" cx="22" cy="22" r="18" transform="rotate(-90 22 22)"/></svg><div><span>O'rtacha ball</span><b id="stat">—</b></div></div></div>
 <main class="stage">
@@ -856,4 +882,18 @@ renderMenu();renderAcct();
 /* mo'ylov faqat unga yarashadigan tillarda */
 (function(){const fs=window.faceSVG;window.faceSVG=function(l,d){const x=fs.apply(this,arguments);return NOMUS.includes(l)?x.replace('<svg','<svg data-nomus="1"'):x};
  const an=window.avNotice;window.avNotice=function(t){let r=an(t);if(NOMUS.includes(LANG)){if(r==='mus')r=null;else if(r==='both')r='hat'}return r}})();
+
+/* ===== to'liq ekran: eshik ochilgach, ekranga tegib gapirish ===== */
+(function(){
+ const tz=document.getElementById('tapzone'),hint=document.querySelector('footer .hint'),H0=hint?hint.textContent:'';
+ const setHint=on=>{if(hint)hint.textContent=on?'Ekranga tegib turib gapiring':H0};
+ function enter(){if($('lesson').hidden||!opened)return;document.body.classList.add('imm');setHint(true)}
+ function leave(){document.body.classList.remove('imm');document.body.classList.remove('recz');setHint(false)}
+ const od=window.openDoor;window.openDoor=function(){const was=opened;const r=od.apply(this,arguments);if(!was)setTimeout(enter,900);return r};
+ const ol=window.openLang;window.openLang=function(){leave();return ol.apply(this,arguments)};
+ new MutationObserver(()=>{if($('lesson').hidden)leave()}).observe($('lesson'),{attributes:true,attributeFilter:['hidden']});
+ tz.onpointerdown=e=>{e.preventDefault();try{tz.setPointerCapture(e.pointerId)}catch{}document.body.classList.add('recz');start(talk)};
+ tz.onpointerup=tz.onpointercancel=()=>{document.body.classList.remove('recz');stop()};
+ tz.oncontextmenu=e=>e.preventDefault();
+})();
 </script></body></html>
