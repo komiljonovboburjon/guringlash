@@ -301,6 +301,7 @@ footer{border-top:2px solid #e5e5e5;background:#fff;padding:10px 16px 18px}
 .talk{background:#d9381e!important;box-shadow:0 7px 0 #a82612!important;color:#fff!important;border-radius:50%!important;clip-path:none!important;width:88px;height:88px}
 .talk:active{transform:translateY(4px);box-shadow:0 3px 0 #a82612!important}
 .talk.rec{background:#ff5a3d!important;transform:scale(1.06)}
+#sgform label[style*=flex]{flex-direction:row!important;align-items:center}#sgform input[type=checkbox]{width:22px;height:22px;flex:none}
 @keyframes ring{0%,100%{box-shadow:0 7px 0 #a82612,0 0 0 0 #d9381e66}50%{box-shadow:0 7px 0 #a82612,0 0 0 16px #d9381e00}}
 </style></head><body>
 
@@ -310,9 +311,21 @@ footer{border-top:2px solid #e5e5e5;background:#fff;padding:10px 16px 18px}
  <div id="acct" class="acct"></div>
  <div class="lhead">Qaysi tilni o'rganamiz?</div>
  <div id="langs" style="display:flex;flex-direction:column;align-items:center;gap:14px;width:100%"></div>
+ <button class="pbtn" id="sgbtn" style="max-width:440px;width:100%">⚙ Sozlamalar · streak 🔥 <span id="sgstreak">0</span></button>
  <button class="pbtn danger" id="wipe" style="max-width:440px;width:100%">Xotirani tozalash</button>
 </div>
 
+
+<div id="sg" class="pf" hidden><form id="sgform" class="pcard"><h2>Sozlamalar</h2>
+<p class="pnote" id="sgs">Streak: 0 kun</p>
+<label>Telefon raqam <input id="sgphone" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" maxlength="20"></label>
+<label>Telegram username <input id="sgtg" placeholder="@username" maxlength="33"></label>
+<label style="display:flex;gap:10px;align-items:center"><input id="sgn1" type="checkbox" style="width:auto"> Streak eslatmasi</label>
+<label style="display:flex;gap:10px;align-items:center"><input id="sgn2" type="checkbox" style="width:auto"> Samsamdan xabar</label>
+<p class="pnote">Telefon va Telegram hozircha shu qurilmada saqlanadi. Eslatma xabarlari keyingi versiyada ishlaydi.</p>
+<p class="pnote" id="sgerr" style="color:#c0281a"></p>
+<button class="pbtn" type="submit">Saqlash</button>
+<button class="pback" type="button" id="sgclose">Yopish</button></form></div>
 <!-- Dars ekrani -->
 <div id="lesson" hidden>
 <header><button class="icon" id="home" title="Bosh menyu">☰</button><div><h1 id="ttl">Guringlash</h1><small id="sml"></small></div><div class="sp"></div><button class="icon" id="hist" title="Suhbat tarixi">💬</button><button class="icon" id="reset" title="Tozalash">↺</button></header>
@@ -716,4 +729,25 @@ $('aform').onsubmit=async e=>{e.preventDefault();const pw=$('apw').value;$('aerr
   $('auth').hidden=true;await acAfterAuth();renderAcct();renderMenu();status('Akkaunt faol')
  }catch(err){$('aerr').textContent=err.message}};
 renderMenu();renderAcct();
+
+/* ===== Sozlamalar + streak ===== */
+(function(){
+ const K='g_days',KS='g_settings';
+ const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ function days(){try{return JSON.parse(localStorage[K]||'[]')}catch{return[]}}
+ function streak(){const set=new Set(days());let n=0;const d=new Date();if(!set.has(dkey(d)))d.setDate(d.getDate()-1);while(set.has(dkey(d))){n++;d.setDate(d.getDate()-1)}return n}
+ window.streakTouch=function(){try{const a=days(),t=dkey(new Date());if(!a.includes(t)){a.push(t);localStorage[K]=JSON.stringify(a.slice(-400))}}catch{}paint()};
+ function cfg(){try{return JSON.parse(localStorage[KS]||'{}')}catch{return{}}}
+ function paint(){const n=streak();const e=document.getElementById('sgstreak');if(e)e.textContent=n}
+ const g=id=>document.getElementById(id);
+ g('sgbtn').onclick=()=>{const c=cfg();g('sgphone').value=c.phone||'';g('sgtg').value=c.tg||'';g('sgn1').checked=c.n1!==false;g('sgn2').checked=!!c.n2;g('sgerr').textContent='';g('sgs').textContent='Streak: '+streak()+' kun';g('sg').hidden=false};
+ g('sgclose').onclick=()=>{g('sg').hidden=true};
+ g('sgform').onsubmit=e=>{e.preventDefault();const ph=g('sgphone').value.trim(),tg=g('sgtg').value.trim().replace(/^@/,'');
+  if(ph&&!/^\+?[0-9 ()-]{9,18}$/.test(ph)){g('sgerr').textContent="Telefon raqam noto'g'ri";return}
+  if(tg&&!/^[A-Za-z0-9_]{5,32}$/.test(tg)){g('sgerr').textContent="Telegram username noto'g'ri (5–32 belgi, lotin harf, raqam, _)";return}
+  try{localStorage[KS]=JSON.stringify({phone:ph,tg:tg?'@'+tg:'',n1:g('sgn1').checked,n2:g('sgn2').checked})}catch{}
+  g('sg').hidden=true;};
+ paint();
+ const od=window.openDoor;if(typeof od==='function'){window.openDoor=function(){streakTouch();return od.apply(this,arguments)}}
+})();
 </script></body></html>
