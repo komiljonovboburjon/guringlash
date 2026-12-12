@@ -411,7 +411,7 @@ body:has(#lesson:not([hidden])) #tabs{display:none}
 <svg id="cracks" viewBox="0 0 400 760" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"><path d="M200 380 L172 330 L150 300 L118 280"/><path d="M200 380 L230 340 L262 318 L300 300"/><path d="M200 380 L190 430 L160 470 L120 500"/><path d="M200 380 L240 420 L276 452 L320 470"/><path d="M172 330 L160 290 L140 262"/><path d="M262 318 L270 280 L300 240"/><path d="M160 470 L140 520 L150 560"/><path d="M276 452 L300 500 L286 540"/></g></svg>
 <div class="sheet" id="sheet" hidden><div class="grab"></div><div class="sh-head"><b>Suhbat tarixi</b><button class="icon" id="hclose" title="Yopish">✕</button></div><div id="log"></div></div>
 <script>
-var NOMUS=['ko','ja','zh'];
+var NOMUS=['ko','ja','de','es','ar'];
 const $=id=>document.getElementById(id),btns=[...document.querySelectorAll('.talk')];
 // Tillar (ko'rsatish uchun; javob mantig'i serverda)
 const UI_LANGS={
@@ -618,7 +618,7 @@ const AVM={
  ko:stk('M128 164 Q106 168 92 162 Q84 158 82 150',7,'#2a2a2e'),
  en:stk('M128 164 Q108 160 92 166 Q80 172 76 162 Q74 154 82 154',8,'#3a2310'),
  ja:stk('M128 161 Q112 158 98 163',3.5,'#111'),
- zh:stk('M128 162 Q104 160 90 170 Q76 184 74 212',3.5,'#111'),
+ zh:stk('M122 160 Q99 157 90 171 Q82 186 85 207',2.2,'#111'),
  tr:`<g fill="#1c1008"><ellipse cx="106" cy="164" rx="27" ry="11" transform="rotate(6 106 164)"/><ellipse cx="150" cy="164" rx="27" ry="11" transform="rotate(-6 150 164)"/></g>`,
  ru:`<path d="M128 158 Q96 150 78 172 Q74 190 82 198 Q92 180 108 176 Q120 172 128 174 Q136 172 148 176 Q164 180 174 198 Q182 190 178 172 Q160 150 128 158Z" fill="#cbb89c" stroke="#a8957a" stroke-width="2"/>`,
  de:stk('M128 164 Q104 170 88 164 Q76 158 78 138',8,'#5b3a1e'),
@@ -627,7 +627,7 @@ const AVM={
  it:`<path d="M128 158 C108 154 88 160 84 173 C96 170 112 172 128 168 C144 172 160 170 172 173 C168 160 148 154 128 158Z" fill="#2a1a10"/>`,
  ar:`<path d="M128 160 C110 156 94 160 88 170 C104 168 116 168 128 166 C140 168 152 168 168 170 C162 160 146 156 128 160Z" fill="#141414"/>`
 };
-const AVMS={ko:[.72,150],en:[.64,150],ja:[1.05,148],zh:[.62,146],tr:[.66,150],ru:[.66,145],de:[.66,150],fr:[.85,150],es:[.64,152],it:[.75,150],ar:[.82,150]};
+const AVMS={ko:[.72,150],en:[.64,150],ja:[1.05,148],zh:[.9,146],tr:[.66,150],ru:[.66,145],de:[.66,150],fr:[.85,150],es:[.64,152],it:[.75,150],ar:[.82,150]};
 const AVPOS={hat:[156,58],mus:[150,150]},AVREST=[222,212];
 const K='#1b1b1b';
 function faceSVG(l,dress=true){
