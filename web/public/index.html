@@ -410,6 +410,7 @@ body.imm .stage .blk.matn,body.imm .stage .blk.tuzat{display:none!important}
 <label style="display:flex;gap:10px;align-items:center"><input id="sgn1" type="checkbox" style="width:auto"> Streak eslatmasi</label>
 <label style="display:flex;gap:10px;align-items:center"><input id="sgn2" type="checkbox" style="width:auto"> <span><span class="avnm">Samsam</span>dan xabar</span></label>
 <div class="avsec" id="tgbox"><p class="pnote" id="tgst" style="text-align:left">Telegram: tekshirilmoqda…</p>
+<a class="pbtn" id="tgopen" href="#" target="_blank" rel="noopener" hidden style="display:block;text-align:center;text-decoration:none;margin-bottom:8px">Botni Telegramda ochish</a>
 <button class="pbtn" type="button" id="tgcode" style="margin-bottom:8px">Ulash kodini olish</button>
 <p class="pnote" id="tgcodeout" style="text-align:left"></p></div>
 <label id="sgkeyl">Speko API kalit <input id="sgkey" type="password" autocomplete="off" placeholder="kiritilmagan" maxlength="200"></label>
@@ -983,6 +984,7 @@ function avUI(){const a=avGet(),g=x=>document.getElementById(x);
 let TG_BOT='';
 (function(){const g=x=>document.getElementById(x);
  async function tok(){return await acToken()}
+ async function bot(){try{const j=await (await fetch(SB_URL+'/functions/v1/tg-bot?setup=1')).json();TG_BOT=j&&j.bot||TG_BOT}catch{}const a=g('tgopen');if(TG_BOT){a.href='https://t.me/'+TG_BOT;a.textContent='Botni ochish: @'+TG_BOT;a.hidden=false}return TG_BOT}
  async function row(){const t=await tok();const r=await sbReq('/rest/v1/guringlash_tg?select=chat_id,tg_username,notify_streak&user_id=eq.'+AUTH.uid,{token:t});return r&&r[0]||null}
  async function paintTg(){const st=g('tgst'),b=g('tgcode');
   if(!AUTH){st.textContent='Telegram ulash uchun avval akkauntga kiring.';b.hidden=true;return}
@@ -990,11 +992,11 @@ let TG_BOT='';
    st.textContent=r&&r.chat_id?'Telegram: ulangan'+(r.tg_username?' (@'+r.tg_username+')':'')+' ✅':'Telegram: ulanmagan';
    b.textContent=r&&r.chat_id?'Qayta ulash (yangi kod)':'Ulash kodini olish'}catch(e){st.textContent='Telegram holatini olib bo\'lmadi'}}
  g('tgcode').onclick=async function(){const o=g('tgcodeout');o.textContent='';
-  try{if(!TG_BOT){const j=await (await fetch(SB_URL+'/functions/v1/tg-bot?setup=1')).json();TG_BOT=j&&j.bot||''}if(!TG_BOT)throw new Error('Bot hali sozlanmagan');const t=await tok(),A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<8;i++)c+=A[Math.floor(Math.random()*A.length)];
+  try{await bot();if(!TG_BOT)throw new Error('Bot hali sozlanmagan');const t=await tok(),A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<8;i++)c+=A[Math.floor(Math.random()*A.length)];
    await sbReq('/rest/v1/guringlash_tg?on_conflict=user_id',{method:'POST',token:t,prefer:'resolution=merge-duplicates',body:[{user_id:AUTH.uid,link_code:c,code_expires:new Date(Date.now()+15*60000).toISOString()}]});
    o.innerHTML='Kod: <b style="font-size:20px;letter-spacing:2px">'+c+'</b><br>15 daqiqa amal qiladi. <a href="https://t.me/'+TG_BOT+'?start='+c+'" target="_blank" rel="noopener">@'+TG_BOT+'</a> ni oching va <b>Start</b> bosing (yoki botga <code>/start '+c+'</code> yuboring).'}
   catch(e){o.textContent='Xato: '+(e.message||e)}};
- const prev=g('sgbtn').onclick;g('sgbtn').onclick=function(e){g('tgcodeout').textContent='';paintTg();return prev&&prev.call(this,e)};
+ const prev=g('sgbtn').onclick;g('sgbtn').onclick=function(e){g('tgcodeout').textContent='';paintTg();bot();return prev&&prev.call(this,e)};
  window.tgSync=async function(extra){if(!AUTH)return;try{const t=await tok();const n=(window.streakNow?streakNow():0);const d=new Date(),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
    await sbReq('/rest/v1/guringlash_tg?on_conflict=user_id',{method:'POST',token:t,prefer:'resolution=merge-duplicates',body:[Object.assign({user_id:AUTH.uid,streak:n,last_study:k},extra||{})]})}catch{}};
  const sf=g('sgform'),p0=sf.onsubmit;sf.onsubmit=function(e){const r=p0&&p0.call(this,e);try{if(AUTH)tgSync({notify_streak:g('sgn1').checked,notify_msg:g('sgn2').checked})}catch{}return r};
