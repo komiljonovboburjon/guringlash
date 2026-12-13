@@ -402,7 +402,6 @@ body.imm .stage .blk.matn,body.imm .stage .blk.tuzat{display:none!important}
 <div class="sgrow"><select id="sgpl" aria-label="Til"></select><button class="pbtn" type="button" id="sgedit">Tahrirlash</button></div>
 <p class="sgsec">AVATAR</p>
 <div class="avsec"><div class="avprev" id="avprev"></div><div class="avrow" id="avrow"></div>
-<label>Avatar ismi <input id="avname" maxlength="12" placeholder="Samsam" autocomplete="off"></label>
 <div class="avcols"><label>Fon rangi <input id="avbg" type="color"></label><label>Yuz rangi <input id="avface" type="color"></label></div></div>
 <p class="sgsec">AKKAUNT</p>
 <label>Telefon raqam <input id="sgphone" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" maxlength="20"></label>
@@ -961,7 +960,7 @@ const AVP=[
  {id:'quyosh',name:'Quyosh',bg:'#f6b100',face:'#fffaf0',img:'repeating-conic-gradient(from 0deg at 50% 55%,rgba(255,255,255,.17) 0 10deg,transparent 10deg 20deg)'}];
 function avCfg(){try{const c=JSON.parse(localStorage.getItem('g_avatar')||'null');if(c&&typeof c==='object')return c}catch{}return {id:'samsam'}}
 function avPreset(id){return AVP.find(x=>x.id===id)||AVP[0]}
-function avGet(){const c=avCfg(),b=avPreset(c.id);return {id:b.id,name:(c.name||b.name).slice(0,12),bg:c.bg||b.bg,face:c.face||b.face,img:c.bg&&c.bg!==b.bg?'none':b.img}}
+function avGet(){const c=avCfg(),b=avPreset(c.id);return {id:b.id,name:'Samsam',bg:c.bg||b.bg,face:c.face||b.face,img:c.bg&&c.bg!==b.bg?'none':b.img}}
 function avName(){return avGet().name}
 function avApply(){const a=avGet(),r=document.documentElement.style;r.setProperty('--av-bg',a.bg);r.setProperty('--av-face',a.face);r.setProperty('--av-img',a.img);
  document.querySelectorAll('.avnm').forEach(e=>e.textContent=a.name)}
@@ -972,9 +971,8 @@ function avUI(){const a=avGet(),g=x=>document.getElementById(x);
  AVP.forEach(b=>{const d=document.createElement('button');d.type='button';d.className='avp'+(a.id===b.id&&!avCfg().bg&&!avCfg().face?' on':'');d.title=b.name;
   d.style.background=b.bg;d.style.backgroundImage=b.img;d.innerHTML=faceSVG('en',false).replace('<svg class="mascot"','<svg class="mascot" style="--av-face:'+b.face+'"');
   d.onclick=()=>{try{localStorage.setItem('g_avatar',JSON.stringify({id:b.id}))}catch{}avApply();avUI()};row.appendChild(d)});
- g('avname').value=avCfg().name||'';g('avname').placeholder=avPreset(a.id).name;g('avbg').value=a.bg;g('avface').value=a.face}
+g('avbg').value=a.bg;g('avface').value=a.face}
 (function(){const g=x=>document.getElementById(x);
- g('avname').oninput=function(){const v=this.value.replace(/[^\p{L}\p{N} '’-]/gu,'').slice(0,12);if(v!==this.value)this.value=v;avSave({name:v.trim()||undefined})};
  g('avbg').oninput=function(){avSave({bg:this.value});avUI()};
  g('avface').oninput=function(){avSave({face:this.value});avUI()};
  const prev=g('sgbtn').onclick;g('sgbtn').onclick=function(e){avUI();return prev&&prev.call(this,e)};
