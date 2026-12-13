@@ -29,6 +29,8 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
+        Notifier.channel(this);
+        Notifier.schedule(this);
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
@@ -63,11 +65,29 @@ public class MainActivity extends Activity {
         setContentView(web);
         web.loadUrl(HOME);
         askMic();
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) askNotif();
+    }
+
+    private void askNotif() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("asked_notif", false)) {
+            prefs.edit().putBoolean("asked_notif", true).apply();
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (code == 1) askNotif();
     }
 
     private void askMic() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        prefs.edit().putString("last_open", Notifier.today()).apply();
     }
 
     @Override public void onBackPressed() {
@@ -87,6 +107,8 @@ public class MainActivity extends Activity {
 
     class Bridge {
         @JavascriptInterface public boolean hasKey() { return prefs.getString("key", "").length() > 0; }
+        @JavascriptInterface public void setNotify(boolean on) { prefs.edit().putBoolean("notify_on", on).apply(); }
+        @JavascriptInterface public boolean getNotify() { return prefs.getBoolean("notify_on", true); }
         @JavascriptInterface public void setKey(String k) { prefs.edit().putString("key", k.trim()).apply(); }
 
         // Speko so'rovi native tarafda yuboriladi (CORS yo'q, kalit sahifaga qaytmaydi)

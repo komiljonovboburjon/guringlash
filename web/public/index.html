@@ -383,11 +383,21 @@ body.imm .stage .blk.matn,body.imm .stage .blk.tuzat{display:none!important}
 .avprev{width:112px;height:112px;border-radius:26px;border:3px solid #1b1b1b;box-shadow:0 5px 0 #1b1b1b;overflow:hidden;margin:4px auto 10px;background:var(--av-bg);background-image:var(--av-img,none)}
 .avprev svg{width:100%;height:100%;display:block}
 .avcols{display:flex;gap:12px}.avcols label{flex:1}.avcols input[type=color]{width:100%;height:42px;padding:2px;border-radius:12px;border:2px solid #e5e5e5;background:#fff}
+
+@keyframes immexp{from{clip-path:circle(14% at 50% 42%);filter:brightness(1.25)}to{clip-path:circle(75% at 50% 42%);filter:none}}
+body.imm #mw{animation:immexp .5s cubic-bezier(.2,.8,.2,1) both}
+.bellbtn{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;border:2px solid #e5e5e5;border-bottom-width:4px;background:#fff;color:#3c3c3c;cursor:pointer}
+.bellbtn.ring svg{animation:bellring 1.2s ease-in-out infinite;transform-origin:50% 10%}
+@keyframes bellring{0%,100%{transform:rotate(0)}10%{transform:rotate(16deg)}20%{transform:rotate(-14deg)}30%{transform:rotate(10deg)}40%{transform:rotate(-8deg)}50%{transform:rotate(0)}}
+#bellb{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#e8341c;color:#fff;font:800 12px/20px Nunito,system-ui,sans-serif;text-align:center;padding:0 5px;border:2px solid #fff}
+#nt .nitem{display:flex;gap:10px;text-align:left;padding:12px;border-radius:14px;border:2px solid #e5e5e5;border-bottom-width:4px;margin:8px 0;background:#fff}
+#nt .nitem.un{border-color:#f0543a;background:#fff4f1}
+#nt .nitem b{display:block;font-size:14px}#nt .nitem span{font-size:14px;color:#3c3c3c}#nt .nitem small{display:block;color:#8a8a8a;margin-top:2px}
 </style></head><body>
 
 <!-- Bosh menyu: tilni tanlash -->
 <div id="menu">
- <header><div><h1>Guringlash</h1><small>Tilni tanlang, har tilning o'z xotirasi bor</small></div></header>
+ <header><div><h1>Guringlash</h1><small>Tilni tanlang, har tilning o'z xotirasi bor</small></div><div class="sp"></div><button class="icon bellbtn" id="bell" aria-label="Bildirishnomalar"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span id="bellb" hidden></span></button></header>
  <div id="acct" class="acct"></div>
  <div class="lhead">Qaysi tilni o'rganamiz?</div>
  <div id="langs" style="display:flex;flex-direction:column;align-items:center;gap:14px;width:100%"></div>
@@ -396,6 +406,7 @@ body.imm .stage .blk.matn,body.imm .stage .blk.tuzat{display:none!important}
 </div>
 
 
+<div id="nt" class="pf" hidden><div class="pcard"><h2>Bildirishnomalar</h2><div id="ntlist"></div><button class="pbtn" type="button" id="ntclr" style="background:#fff;color:#3c3c3c;box-shadow:0 4px 0 #e5e5e5;border:2px solid #e5e5e5">Hammasini tozalash</button><button class="pback" type="button" id="ntx" style="margin-top:10px">Yopish</button></div></div>
 <div id="sg" class="pf" hidden><form id="sgform" class="pcard"><h2>Sozlamalar</h2>
 <p class="pnote" id="sgs">Streak: 0 kun</p>
 <p class="sgsec">PROFIL</p>
@@ -918,7 +929,7 @@ renderMenu();renderAcct();
  const setHint=on=>{if(hint)hint.textContent=on?'Ekranga tegib turib gapiring':H0};
  function enter(){if($('lesson').hidden||!opened)return;document.body.classList.add('imm');setHint(true)}
  function leave(){document.body.classList.remove('imm');document.body.classList.remove('recz');setHint(false)}
- const od=window.openDoor;window.openDoor=function(){const was=opened;const r=od.apply(this,arguments);if(!was)setTimeout(enter,900);return r};
+ const od=window.openDoor;window.openDoor=function(){const was=opened;const r=od.apply(this,arguments);if(!was)setTimeout(enter,60);return r};
  const ol=window.openLang;window.openLang=function(){leave();return ol.apply(this,arguments)};
  new MutationObserver(()=>{if($('lesson').hidden)leave()}).observe($('lesson'),{attributes:true,attributeFilter:['hidden']});
  tz.onpointerdown=e=>{e.preventDefault();try{tz.setPointerCapture(e.pointerId)}catch{}document.body.classList.add('recz');start(talk)};
@@ -999,5 +1010,37 @@ let TG_BOT='';
    await sbReq('/rest/v1/guringlash_tg?on_conflict=user_id',{method:'POST',token:t,prefer:'resolution=merge-duplicates',body:[Object.assign({user_id:AUTH.uid,streak:n,last_study:k},extra||{})]})}catch{}};
  const sf=g('sgform'),p0=sf.onsubmit;sf.onsubmit=function(e){const r=p0&&p0.call(this,e);try{if(AUTH)tgSync({notify_streak:g('sgn1').checked,notify_msg:g('sgn2').checked})}catch{}return r};
  const st0=window.streakTouch;window.streakTouch=function(){const r=st0&&st0.apply(this,arguments);try{tgSync()}catch{}return r};
+})();
+
+// --- Ilova ichidagi bildirishnomalar (qo'ng'iroq) ---
+(function(){const g=x=>document.getElementById(x);
+ const K='g_notifs';
+ const list=()=>{try{return JSON.parse(localStorage[K]||'[]')}catch{return[]}};
+ const save=a=>{try{localStorage[K]=JSON.stringify(a.slice(0,40))}catch{}};
+ const day=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ window.ntAdd=function(title,text,key){const a=list();if(key&&a.some(x=>x.k===key))return;a.unshift({t:Date.now(),title,text,k:key||null,r:0});save(a);ntBadge()};
+ function ntBadge(){const n=list().filter(x=>!x.r).length,b=g('bellb'),bt=g('bell');if(!b||!bt)return;b.hidden=!n;b.textContent=n>9?'9+':n;bt.classList.toggle('ring',n>0)}
+ function ago(t){const m=Math.round((Date.now()-t)/60000);if(m<1)return 'hozir';if(m<60)return m+' daqiqa oldin';const h=Math.round(m/60);if(h<24)return h+' soat oldin';return Math.round(h/24)+' kun oldin'}
+ function render(){const a=list(),box=g('ntlist');box.innerHTML='';
+  if(!a.length){box.innerHTML='<p class="pnote">Hozircha yangi xabar yo\'q.</p>';return}
+  a.forEach(x=>{const d=document.createElement('div');d.className='nitem'+(x.r?'':' un');d.innerHTML='<div style="font-size:22px">'+(x.title.match(/^\S+/)||['🔔'])[0]+'</div><div><b></b><span></span><small></small></div>';
+   d.querySelector('b').textContent=x.title.replace(/^\S+\s*/,'');d.querySelector('span').textContent=x.text;d.querySelector('small').textContent=ago(x.t);box.appendChild(d)})}
+ g('bell').onclick=function(){render();g('nt').hidden=false;const a=list();a.forEach(x=>x.r=1);save(a);ntBadge()};
+ g('ntx').onclick=()=>{g('nt').hidden=true};
+ g('ntclr').onclick=()=>{save([]);render();ntBadge()};
+ // kirish bo'yicha xabarlar
+ try{const t=day(new Date()),last=localStorage.g_lastopen;
+  if(!last)ntAdd('👋 Xush kelibsiz','Men Samsam, ustozingizman. Tilni tanlang va eshikni taqillating!','welcome');
+  else if(last!==t){const d=Math.round((new Date(t)-new Date(last))/864e5);
+   ntAdd(d>=3?'🚪 Samsam kutib qoldi':'🥺 Sizni sog\'indim',d>=3?d+' kundan keyin qaytdingiz! Qaytganingiz yaxshi bo\'ldi, davom etamiz.':'Kecha ko\'rinmadingiz. Bugun 5 daqiqa gaplashamizmi?','back-'+t)}
+  localStorage.g_lastopen=t}catch{}
+ // streak bosqichlari
+ const st0=window.streakTouch;window.streakTouch=function(){const r=st0&&st0.apply(this,arguments);try{const n=window.streakNow?streakNow():0;if([3,7,14,30,100].includes(n))ntAdd('🔥 '+n+' kunlik streak!','Ajoyib! '+n+' kun ketma-ket gaplashdingiz. To\'xtamang!','streak-'+n)}catch{}return r};
+ // telefon bildirishnomasi: sozlamalardagi "Streak eslatmasi" kaliti
+ const sf=g('sgform'),p0=sf.onsubmit;sf.onsubmit=function(e){const r=p0&&p0.call(this,e);try{if(typeof Android!=='undefined'&&Android.setNotify)Android.setNotify(g('sgn1').checked)}catch{}return r};
+ const sb=g('sgbtn'),b0=sb.onclick;sb.onclick=function(e){const r=b0&&b0.call(this,e);try{if(typeof Android!=='undefined'&&Android.getNotify&&localStorage.g_settings==null)g('sgn1').checked=Android.getNotify()}catch{}return r};
+ // orqaga tugmasi: bildirishnoma oynasi ham yopiladi
+ const ab=window.appBack;window.appBack=function(){if(!g('nt').hidden){g('nt').hidden=true;return true}return ab?ab():false};
+ ntBadge();
 })();
 </script></body></html>
