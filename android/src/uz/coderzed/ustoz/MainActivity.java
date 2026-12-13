@@ -2,7 +2,9 @@ package uz.coderzed.ustoz;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.util.Base64;
@@ -40,7 +42,14 @@ public class MainActivity extends Activity {
                 catch (IOException e) { return null; }
             }
             // Tashqi sahifalarga o'tish taqiqlangan
-            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                // Faqat Telegram havolalari tashqarida ochiladi (t.me, tg://)
+                if (u != null && ("tg".equals(u.getScheme()) || "t.me".equals(u.getHost()))) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) {}
+                }
+                return true;
+            }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onPermissionRequest(final PermissionRequest r) {

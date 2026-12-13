@@ -994,7 +994,7 @@ let TG_BOT='';
  g('tgcode').onclick=async function(){const o=g('tgcodeout');o.textContent='';
   try{await bot();if(!TG_BOT)throw new Error('Bot hali sozlanmagan');const t=await tok(),A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<8;i++)c+=A[Math.floor(Math.random()*A.length)];
    await sbReq('/rest/v1/guringlash_tg?on_conflict=user_id',{method:'POST',token:t,prefer:'resolution=merge-duplicates',body:[{user_id:AUTH.uid,link_code:c,code_expires:new Date(Date.now()+15*60000).toISOString()}]});
-   o.innerHTML='Kod: <b style="font-size:20px;letter-spacing:2px">'+c+'</b><br>15 daqiqa amal qiladi. <a href="https://t.me/'+TG_BOT+'?start='+c+'" target="_blank" rel="noopener">@'+TG_BOT+'</a> ni oching va <b>Start</b> bosing (yoki botga <code>/start '+c+'</code> yuboring).'}
+   const lk='https://t.me/'+TG_BOT+'?start='+c;o.innerHTML='Kod: <b style="font-size:20px;letter-spacing:2px">'+c+'</b> (15 daqiqa amal qiladi)<br><a class="pbtn" href="'+lk+'" style="display:block;text-align:center;text-decoration:none;margin:10px 0 6px">Telegramda ochish va ulash</a><span style="font-size:12px">Botda <b>Start</b> bosing, kod o\'zi yuboriladi. Ochilmasa botga <code>/start '+c+'</code> yozing: @'+TG_BOT+'</span>'}
   catch(e){o.textContent='Xato: '+(e.message||e)}};
  const prev=g('sgbtn').onclick;g('sgbtn').onclick=function(e){g('tgcodeout').textContent='';paintTg();bot();return prev&&prev.call(this,e)};
  window.tgSync=async function(extra){if(!AUTH)return;try{const t=await tok();const n=(window.streakNow?streakNow():0);const d=new Date(),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
