@@ -941,7 +941,7 @@ renderMenu();renderAcct();
  const g=id=>document.getElementById(id);
  // sozlamalar: til ro'yxati
  const sel=g('sgpl');Object.keys(UI_LANGS).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=UI_LANGS[k].name+' tili';sel.append(o)});
- if(typeof Android!=='undefined'&&Android.setKey){g('sgkeyl').style.display='flex'}
+ 
  const sb=g('sgbtn');const prev=sb.onclick;
  sb.onclick=function(){prev&&prev.apply(this,arguments);try{if(typeof Android!=='undefined'&&Android.hasKey){g('sgkey').value='';g('sgkey').placeholder=Android.hasKey()?'kiritilgan (yangisini kiriting)':'kiritilmagan'}}catch{}};
  const sf=g('sgform'),prevSub=sf.onsubmit;

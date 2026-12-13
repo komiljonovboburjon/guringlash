@@ -22,10 +22,18 @@ const pending={};let seq=0;
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function nativeDone(id,status,type,data){pending[id]?.(status,type,unb64(data));delete pending[id]}
-function speko(path,headers,body){return new Promise((ok,no)=>{const id=++seq;pending[id]=(st,type,d)=>{
- if(st>=200&&st<300)return ok(new Response(d,{headers:{'content-type':type}}));
- no(Error(st===401?"API kalit noto'g'ri (🔑 tugmasi)":'Speko '+st+': '+new TextDecoder().decode(d).slice(0,300)))};
- const bytes=typeof body==='string'?new TextEncoder().encode(body):body;Android.post(id,path,JSON.stringify(headers),b64(bytes))})}
+const DEVID=(()=>{try{return localStorage.g_dev||(localStorage.g_dev=Math.random().toString(36).slice(2)+Date.now().toString(36))}catch{return 'x'}})();
+async function speko(path,headers,body){
+ const bytes=typeof body==='string'?new TextEncoder().encode(body):body;let tok=SB_KEY;
+ try{if(AUTH)tok=await acToken()}catch{}
+ let r;try{r=await fetch(SB_URL+'/functions/v1/speko-proxy?path='+encodeURIComponent(path),{method:'POST',headers:{...headers,apikey:SB_KEY,Authorization:'Bearer '+tok,'x-device':DEVID},body:bytes})}
+ catch{throw Error("Internet aloqasi yo'q. Qayta urinib ko'ring")}
+ const d=new Uint8Array(await r.arrayBuffer());
+ if(r.ok)return new Response(d,{headers:{'content-type':r.headers.get('content-type')||''}});
+ let m='';try{m=JSON.parse(new TextDecoder().decode(d)).message||''}catch{}
+ if(r.status===429)throw Error(m||'Bugungi bepul limit tugadi')
+ if(r.status===503)throw Error('Server hali sozlanmagan. Keyinroq urinib ko\\'ring')
+ throw Error('Speko '+r.status+': '+(m||new TextDecoder().decode(d).slice(0,200)))}
 '''+logic+'''
 function pcmToWav16(pcm,rate){const v=new Int16Array(pcm.buffer,0,pcm.length>>1);return toWav(Array.from(v,x=>x/32767),rate)}
 const ACCENT = { ko:'Korean', ja:'Japanese', zh:'Mandarin Chinese', fr:'French', en:'English', es:'Spanish', it:'Italian', de:'German', tr:'Turkish', ru:'Russian', ar:'Arabic' };
@@ -34,12 +42,10 @@ async function tts({text,lang,target,mood}){const mt=MOOD_TTS[mood]||null;const 
  const type=r.headers.get('content-type')||'audio/mpeg',u=new Uint8Array(await r.arrayBuffer());
  return type.includes('pcm')?pcmToWav16(u,Number(type.match(/rate=(\\d+)/)?.[1]||24000)):new Blob([u],{type})}
 async function api(path,opt){const u=new URL(path,'https://x'),json=o=>({json:async()=>o});
- if(!Android.hasKey()){askKey();if(!Android.hasKey())throw Error('API kalit kiritilmagan')}
  if(u.pathname==='/api/transcribe')return json(await listen(new Uint8Array(await opt.body.arrayBuffer()),u.searchParams.get('lang')||'ko'));
  const body=JSON.parse(opt.body);
  if(u.pathname==='/api/chat')return json(await chat(body));
  const a=await tts(body);return {blob:async()=>a}}
-function askKey(){const k=prompt('Speko API kalitini kiriting (platform.speko.ai)');if(k&&k.trim())Android.setKey(k)}
 '''
 a=html.index('async function api(path,opt)');b=html.index('const post=(p,b)')
 html=html[:a]+shim+html[b:]
