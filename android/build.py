@@ -44,5 +44,4 @@ function askKey(){const k=prompt('Speko API kalitini kiriting (platform.speko.ai
 a=html.index('async function api(path,opt)');b=html.index('const post=(p,b)')
 html=html[:a]+shim+html[b:]
 html=html.replace('<title>Tilustoz</title>','<title>Tilustoz</title>')
-html=html.replace('title="Tozalash">↺</button>','title="Tozalash">↺</button><button class="icon" onclick="askKey()" title="API kalit">🔑</button>')
 open('assets/index.html','w').write(html)

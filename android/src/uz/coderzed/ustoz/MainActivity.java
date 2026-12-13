@@ -61,6 +61,12 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1);
     }
 
+    @Override public void onBackPressed() {
+        web.evaluateJavascript("(window.appBack?appBack():false)", new ValueCallback<String>() {
+            public void onReceiveValue(String v) { if (!"true".equals(v)) finish(); }
+        });
+    }
+
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 
     private static byte[] readAll(InputStream in) throws IOException {
