@@ -458,14 +458,9 @@ body.imm #mw{animation:immexp .5s cubic-bezier(.2,.8,.2,1) both}
 <footer><div id="status"></div><div class="wave"><i></i><i></i><i></i><i></i><i></i></div><button class="talk" aria-label="Bosib turib gapiring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="hint">Bosib turib gapiring</div></footer>
 </div>
 
-<div id="auth" class="pf" hidden><form id="aform" class="pcard"><h2 id="atitle">Kirish</h2><p class="pnote">Progress barcha tillar bo'yicha akkauntga saqlanadi.</p>
-<div class="prow"><button type="button" id="tab-in" class="pbtn">Kirish</button><button type="button" id="tab-up" class="pbtn">Ro'yxatdan o'tish</button></div>
-<label id="lu">Login yoki email<input id="aid" autocomplete="username"></label>
-<label id="lun" hidden>Login (3–20 belgi: a–z, 0–9, _)<input id="aun" maxlength="20" autocomplete="username"></label>
-<label id="lem" hidden>Email (ixtiyoriy, parolni tiklash uchun)<input id="aem" type="email" autocomplete="email"></label>
-<label id="lage" hidden style="flex-direction:row;align-items:flex-start;gap:8px;font-size:13px;color:var(--fg)"><input type="checkbox" id="aage" style="width:auto;margin-top:3px">Men 13 yoshdan kattaman, yoki 13 yoshgacha bo'lsam, ota-onam bu akkauntni ochishga roziligini berdi</label>
-<label>Parol (kamida 6 belgi)<input id="apw" type="password" autocomplete="current-password"></label>
-<button class="pbtn" type="submit">Davom etish</button><p id="aerr" class="pnote" style="color:var(--bad)"></p><button class="pback" type="button" id="aclose">Yopish</button></form></div>
+<div id="auth" class="pf" hidden><form id="aform" class="pcard"><h2 id="atitle">Telegram orqali kirish</h2><p class="pnote">Parol va email kerak emas. Telegram'da bir marta <b>Start</b> bosasiz, progress barcha tillar bo'yicha akkauntga saqlanadi.</p>
+<label id="lage" style="flex-direction:row;align-items:flex-start;gap:8px;font-size:13px;color:var(--fg)"><input type="checkbox" id="aage" style="width:auto;margin-top:3px">Men 13 yoshdan kattaman, yoki 13 yoshgacha bo'lsam, ota-onam bu akkauntni ochishga roziligini berdi</label>
+<button class="pbtn" type="submit" id="atg">Telegram orqali kirish</button><p id="astat" class="pnote"></p><p id="aerr" class="pnote" style="color:var(--bad)"></p><button class="pback" type="button" id="aclose">Yopish</button></form></div>
 <div id="flash"></div>
 <div id="pf" class="pf" hidden><form id="pform" class="pcard"><h2 id="ptitle">Profil</h2><p class="pnote">Bu til uchun bir marta to'ldiriladi va saqlanadi. Yosh keyin o'zgarmaydi.</p>
 <label>Ism<input id="pname" required maxlength="30" autocomplete="given-name"></label>
@@ -782,19 +777,12 @@ async function sbReq(path,o={}){
  if(!r.ok)throw new Error(sbMsgUz((j&&(j.msg||j.error_description||j.message||j.error))||'',r.status));
  return j;
 }
-function acSession(j){AUTH={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,uid:j.user.id,username:j.user.user_metadata?.username||''};acStore()}
+function acSession(j){AUTH={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,uid:j.user.id,username:j.user.user_metadata?.display||j.user.user_metadata?.username||''};acStore()}
 async function acToken(){if(!AUTH)throw new Error('Akkauntga kiring');
  if(AUTH.exp-Date.now()>60000)return AUTH.access;
  try{acSession(await sbReq('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:AUTH.refresh}}))}
  catch(e){AUTH=null;acStore();renderAcct();throw new Error('Sessiya tugadi, qayta kiring')}
  return AUTH.access}
-async function acSignup(un,pw,em){const u=un.toLowerCase();
- const j=await sbReq('/auth/v1/signup',{method:'POST',body:{email:em||u+'@users.tilustoz.app',password:pw,data:{username:u}}});
- if(!j||!j.access_token)throw new Error("Akkaunt yaratildi, lekin email tasdiqlash talab qilinmoqda. Supabase'da Confirm email o'chirilishi kerak");
- acSession(j)}
-async function acLogin(id,pw){const email=await sbReq('/rest/v1/rpc/tilustoz_login_email',{method:'POST',body:{identifier:id.trim()}});
- if(!email)throw new Error('Bunday akkaunt topilmadi');
- acSession(await sbReq('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password:pw}}))}
 async function acPush(l){const s=readLang(l);if(!AUTH||!s.profile)return;const t=await acToken();
  await sbReq('/rest/v1/tilustoz_progress?on_conflict=user_id,lang',{method:'POST',token:t,prefer:'resolution=merge-duplicates',body:[{user_id:AUTH.uid,lang:l,profile:s.profile,name:s.name||null,level:s.level||1,scores:s.scores||[],levels:s.levels||[],updated_at:new Date().toISOString()}]})}
 // Saqlash navbati: har bir til alohida kutadi (oldingi tilning saqlashi bekor bo'lmaydi)
@@ -831,22 +819,32 @@ async function acLogout(){
  status('Akkauntdan chiqildi. Progress akkauntda saqlangan')}
 function renderAcct(){const box=$('acct');box.replaceChildren();const s=document.createElement('span');const b=document.createElement('button');b.className='pbtn';
  if(AUTH){s.append('👤 ');const n=document.createElement('b');n.textContent=AUTH.username||'akkaunt';s.append(n);b.textContent='Chiqish';b.onclick=acLogout}
- else{s.textContent='Progress akkauntda saqlanadi';b.textContent="Kirish / Ro'yxat";b.onclick=()=>acOpen('in')}
+ else{s.textContent='Progress akkauntda saqlanadi';b.textContent='Telegram orqali kirish';b.onclick=()=>acOpen()}
  box.append(s,b)}
-let acMode='in';
-function acOpen(m){acMode=m;const up=m==='up';$('atitle').textContent=up?"Ro'yxatdan o'tish":'Kirish';
- $('tab-in').style.opacity=up?.6:1;$('tab-up').style.opacity=up?1:.6;
- $('lu').hidden=up;$('lun').hidden=!up;$('lem').hidden=!up;$('lage').hidden=!up;$('aage').checked=false;$('aerr').textContent='';$('apw').value='';$('auth').hidden=false}
-$('tab-in').onclick=()=>acOpen('in');$('tab-up').onclick=()=>acOpen('up');$('aclose').onclick=()=>{$('auth').hidden=true};
-$('aform').onsubmit=async e=>{e.preventDefault();const pw=$('apw').value;$('aerr').textContent='';
+let acPoll=0;
+function acOpen(){$('lage').hidden=!!localStorage.g_age_ok;$('aage').checked=false;$('aerr').textContent='';$('astat').textContent='';$('atg').disabled=false;$('auth').hidden=false}
+$('aclose').onclick=()=>{acPoll++;$('auth').hidden=true};
+$('aform').onsubmit=async e=>{e.preventDefault();$('aerr').textContent='';const btn=$('atg');
  try{
-  if(pw.length<6)throw new Error("Parol kamida 6 belgi bo'lsin");
-  if(acMode==='up'){const un=$('aun').value.trim();if(!/^[a-zA-Z0-9_]{3,20}$/.test(un))throw new Error('Login 3–20 belgi: harf, raqam yoki _');
-   if(!$('aage').checked)throw new Error("Davom etish uchun yosh roziligini belgilang");
-   await acSignup(un,pw,$('aem').value.trim())}
-  else{const id=$('aid').value.trim();if(!id)throw new Error('Login yoki email kiriting');await acLogin(id,pw)}
-  $('auth').hidden=true;await acAfterAuth();renderAcct();renderMenu();status('Akkaunt faol')
- }catch(err){$('aerr').textContent=err.message}};
+  if(!localStorage.g_age_ok&&!$('aage').checked)throw new Error("Davom etish uchun yosh roziligini belgilang");
+  try{localStorage.g_age_ok='1'}catch{}
+  const FN=SB_URL+'/functions/v1/tg-bot';
+  btn.disabled=true;$('astat').textContent='Tayyorlanmoqda…';
+  const j=await (await fetch(FN+'?login_new=1')).json();
+  if(!j.token||!j.bot)throw new Error("Server yoki bot hali sozlanmagan. Keyinroq urinib ko'ring");
+  const my=++acPoll,lk='https://t.me/'+j.bot+'?start=L_'+j.token;
+  $('astat').innerHTML='Telegram ochilmasa <a href="'+lk+'" target="_blank" rel="noopener">shu havolani bosing</a>. Botda <b>Start</b> bosing, keyin shu yerga qayting…';
+  if(typeof Android!=='undefined')location.href=lk;else window.open(lk,'_blank');
+  for(let i=0;i<300&&my===acPoll;i++){
+   await sleep(2000);if(my!==acPoll)break;
+   let r;try{r=await (await fetch(FN+'?login_poll='+j.token)).json()}catch{continue}
+   if(r.status==='ok'){acSession(r.session);$('auth').hidden=true;await acAfterAuth();renderAcct();renderMenu();status('Akkaunt faol');return}
+   if(r.status==='error')throw new Error("Server xatosi, qayta urinib ko'ring");
+   if(r.status==='expired')throw new Error("Havola eskirdi, qayta urinib ko'ring");
+  }
+  if(my===acPoll)throw new Error("Vaqt tugadi, qayta urinib ko'ring");
+ }catch(err){$('aerr').textContent=err.message;$('astat').textContent=''}
+ btn.disabled=false};
 renderMenu();renderAcct();
 
 /* ===== Sozlamalar + streak ===== */
@@ -897,7 +895,8 @@ renderMenu();renderAcct();
   const cols=['#1f6fb2','#7a3fb3','#2e7d00','#b25b00','#1f6fb2','#7a3fb3'];const box=g('lgl');box.replaceChildren();
   rows.forEach((r,i)=>{const d=document.createElement('div');d.className='lrow'+(r.me?' me':i<3?' top':'');const a=document.createElement('span');a.className='av';a.style.background=r.me?'#d9381e':cols[i%6];a.textContent=(r.n[0]||'?').toUpperCase();const rk=document.createElement('span');rk.className='rk';rk.textContent=i+1;const nm=document.createElement('span');nm.className='nm';nm.textContent=r.me?r.n+' (siz)':r.n;const xp=document.createElement('span');xp.className='xp';xp.textContent=r.xp+' XP';d.append(rk,a,nm,xp);box.append(d)})}
  // test paneli
- function isTest(){return !!(AUTH&&/^test/i.test(AUTH.username||''))||/[?&]debug/.test(location.search)}
+ function isTest(){return !!(AUTH&&/^test/i.test(AUTH.username||''))||/[?&]debug/.test(location.search)||localStorage.g_tester==='1'}
+ (function(){let n=0,t=0;const h=document.querySelector('header h1');if(h)h.onclick=function(){clearTimeout(t);t=setTimeout(()=>{n=0},1500);if(++n>=7){n=0;try{localStorage.g_tester=localStorage.g_tester==='1'?'0':'1'}catch{}updTp();status(localStorage.g_tester==='1'?'Test rejimi yoqildi':'Test rejimi o\'chirildi')}}})();
  function updTp(){g('tpbtn').hidden=!isTest();if(!isTest())g('tp').hidden=true}
  const ra=window.renderAcct;window.renderAcct=function(){ra.apply(this,arguments);updTp()};
  g('tpbtn').onclick=()=>{g('tp').hidden=!g('tp').hidden};
