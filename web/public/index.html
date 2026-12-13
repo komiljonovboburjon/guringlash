@@ -36,7 +36,7 @@ header .sp{flex:1}
 .lcard em{font-style:normal;color:var(--t);font-size:12.5px;overflow-wrap:anywhere}
 .acct{width:100%;max-width:440px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut)}.acct b{color:var(--fg);font:600 14px Georgia,serif}.acct .pbtn{padding:8px 12px;font-size:13px;margin:0}
 .ainame{font:italic 600 15px Georgia,serif;color:var(--y);margin-top:-2px}
-.lcard .gl{overflow:hidden;padding:0;background:#f0543a}.lcard .gl svg{width:100%;height:100%;display:block}
+.lcard .gl{overflow:hidden;padding:0;background:var(--av-bg,#f0543a);background-image:var(--av-img,none)}.lcard .gl svg{width:100%;height:100%;display:block}
 /* Lesson ko'rinishi */
 #lesson{flex:1;min-height:0;display:flex;flex-direction:column;overflow-x:clip}
 /* Ko'rsatkichlar: ikki chiziqli miniatura ramkasi */
@@ -73,11 +73,11 @@ header .sp{flex:1}
 #mw.burst.opened .mascot{animation:walkin .55s .1s both}
 #mw.opened:not(.burst) .mascot{animation:walkin 1.5s .5s both}
 @keyframes walkin{0%{transform:translateX(-140px);opacity:0}15%{opacity:1}30%{transform:translateX(-100px) translateY(-4px)}50%{transform:translateX(-50px) translateY(0)}65%{transform:translateX(-20px) translateY(-4px)}80%{transform:translateX(-5px)}100%{transform:none;opacity:1}}
-.mascot-wrap{background:#f0543a;transition:background-color .7s}
+.mascot-wrap{background:var(--av-bg,#f0543a);background-image:var(--av-img,none);transition:background-color .7s}
 #mw:has(svg[data-mood=furious][data-heat="1"]){background:#c92e24}
 #mw:has(svg[data-mood=furious][data-heat="2"]){background:#3a0d0a}
 .mascot .x{opacity:0;transform-box:fill-box;transform-origin:center;transition:opacity .2s ease,transform .35s cubic-bezier(.2,.8,.2,1),translate .35s ease,scale .35s ease,rotate .35s ease}
-.mascot .pill{fill:#f6f6f8;transition:fill .6s}
+.mascot .pill{fill:var(--av-face,#f6f6f8);transition:fill .6s}
 svg[data-mood=furious] .pill{fill:#ff7a6a}svg[data-mood=furious][data-heat="2"] .pill{fill:#ff3b2e}
 .mascot .body{transform-box:view-box;transform-origin:128px 128px}
 .mascot .hat,.mascot .mus{cursor:pointer;transform-box:fill-box;transition:translate .7s cubic-bezier(.3,1.6,.5,1),rotate .6s cubic-bezier(.3,1.6,.5,1),scale .5s ease,opacity .25s}
@@ -374,6 +374,15 @@ body.imm .stage .blk.matn,body.imm .stage .blk.tuzat{display:none!important}
 .sgsec{margin:6px 0 0;font:900 13px 'Nunito',system-ui,sans-serif;letter-spacing:.6px;color:#6b6b6b}
 .sgrow{display:flex;gap:8px;align-items:center}.sgrow select{flex:1}
 .sgrow .pbtn{width:auto;padding:10px 16px;font-size:14px;box-shadow:0 4px 0 #a82612}
+
+.avsec .avrow{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.avsec .avp{width:54px;height:54px;border-radius:16px;border:3px solid #e5e5e5;border-bottom-width:5px;padding:0;cursor:pointer;overflow:hidden;background-size:cover;position:relative}
+.avsec .avp svg{width:100%;height:100%;display:block}
+.avsec .avp.on{border-color:#1b1b1b}
+.avsec .avp.on::after{content:'✓';position:absolute;right:2px;bottom:0;font:900 14px Nunito,system-ui;color:#fff;text-shadow:0 1px 2px #000}
+.avprev{width:112px;height:112px;border-radius:26px;border:3px solid #1b1b1b;box-shadow:0 5px 0 #1b1b1b;overflow:hidden;margin:4px auto 10px;background:var(--av-bg);background-image:var(--av-img,none)}
+.avprev svg{width:100%;height:100%;display:block}
+.avcols{display:flex;gap:12px}.avcols label{flex:1}.avcols input[type=color]{width:100%;height:42px;padding:2px;border-radius:12px;border:2px solid #e5e5e5;background:#fff}
 </style></head><body>
 
 <!-- Bosh menyu: tilni tanlash -->
@@ -391,11 +400,15 @@ body.imm .stage .blk.matn,body.imm .stage .blk.tuzat{display:none!important}
 <p class="pnote" id="sgs">Streak: 0 kun</p>
 <p class="sgsec">PROFIL</p>
 <div class="sgrow"><select id="sgpl" aria-label="Til"></select><button class="pbtn" type="button" id="sgedit">Tahrirlash</button></div>
+<p class="sgsec">AVATAR</p>
+<div class="avsec"><div class="avprev" id="avprev"></div><div class="avrow" id="avrow"></div>
+<label>Avatar ismi <input id="avname" maxlength="12" placeholder="Samsam" autocomplete="off"></label>
+<div class="avcols"><label>Fon rangi <input id="avbg" type="color"></label><label>Yuz rangi <input id="avface" type="color"></label></div></div>
 <p class="sgsec">AKKAUNT</p>
 <label>Telefon raqam <input id="sgphone" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" maxlength="20"></label>
 <label>Telegram username <input id="sgtg" placeholder="@username" maxlength="33"></label>
 <label style="display:flex;gap:10px;align-items:center"><input id="sgn1" type="checkbox" style="width:auto"> Streak eslatmasi</label>
-<label style="display:flex;gap:10px;align-items:center"><input id="sgn2" type="checkbox" style="width:auto"> Samsamdan xabar</label>
+<label style="display:flex;gap:10px;align-items:center"><input id="sgn2" type="checkbox" style="width:auto"> <span><span class="avnm">Samsam</span>dan xabar</span></label>
 <label id="sgkeyl">Speko API kalit <input id="sgkey" type="password" autocomplete="off" placeholder="kiritilmagan" maxlength="200"></label>
 <p class="pnote">Telefon va Telegram hozircha shu qurilmada saqlanadi. Eslatma xabarlari keyingi versiyada ishlaydi.</p>
 <p class="pnote" id="sgerr" style="color:#c0281a"></p>
@@ -546,7 +559,7 @@ async function handle(blob){
   const nt=avNotice((a||'')+' '+(b||''));const wr=nt?(nt==='both'?['hat','mus']:[nt]).filter(k=>avLook[k]!=='on'&&avLook[k]!=='off'&&avLook[k]!=='none'):[];
   const lookNow={...avLook,fixed:wr.length>0};wr.forEach(k=>lookNow[k]='on');if(wr.length)avFix(nt);
   const msg={role:'user',content:'A: '+a+'\nB: '+b};
-  const r=await(await post('/api/chat',{lang:LANG,history:[...history,msg],level:S.level,style:$('style').value,voice,age:S.age||'',profile:S.profile||null,look:lookNow})).json();
+  const r=await(await post('/api/chat',{avName:avName(),lang:LANG,history:[...history,msg],level:S.level,style:$('style').value,voice,age:S.age||'',profile:S.profile||null,look:lookNow})).json();
   if(r.ask_identity)asked=true;
   if(r.name){S.name=r.name;if(vp!=null)S.vp=vp}
   else if(!S.vp&&vp!=null)S.vp=vp;
@@ -619,7 +632,7 @@ function openLang(l){
  $('menu').hidden=true;$('lesson').hidden=false;
  $('ptitle').textContent='Profil — '+L.name+' tili';
  if(S.profile){$('pf').hidden=true}else{$('pname').value='';$('page').value='';$('pconsent').checked=false;$('pcons').hidden=true;$('perr').textContent='';$('pscore').value=0;$('ptopik').value=1;$('pgtopik').value=Math.min(5,L.levels.length);$('pf').hidden=false}
- setSub([{lang:'uz',text:"Salom! Men Samsam, "+L.name+" tili ustozingizman. Eshikni taqillating."}]);
+ setSub([{lang:'uz',text:"Salom! Men "+avName()+", "+L.name+" tili ustozingizman. Eshikni taqillating."}]);
  show();status(S.profile?'Eshikni taqillating 🚪':'Avval profilni to\'ldiring');
 }
 function goMenu(){if(busy){status('Biroz kuting...');return}
@@ -934,4 +947,32 @@ renderMenu();renderAcct();
   if(!g('menu').hidden)return false;
   const t=document.querySelector('#tabs button[data-t=menu]');if(t){t.click();return true}return false};
 })();
+
+// --- Avatar tahrirlash: 5 tayyor avatar + ism + ranglar ---
+const AVP=[
+ {id:'samsam',name:'Samsam',bg:'#f0543a',face:'#f6f6f8',img:'radial-gradient(circle at 20% 15%,rgba(255,255,255,.22) 0 14%,transparent 15%),radial-gradient(circle at 85% 80%,rgba(120,10,0,.22) 0 20%,transparent 21%)'},
+ {id:'zumrad',name:'Zumrad',bg:'#1fa86a',face:'#f1fff6',img:'radial-gradient(circle at 80% 18%,rgba(255,255,255,.25) 0 12%,transparent 13%),linear-gradient(160deg,rgba(255,255,255,.12),rgba(0,60,30,.25))'},
+ {id:'osmon',name:'Osmon',bg:'#2f7bf5',face:'#f3f8ff',img:'radial-gradient(circle at 18% 22%,rgba(255,255,255,.35) 0 6%,transparent 7%),radial-gradient(circle at 78% 30%,rgba(255,255,255,.28) 0 4%,transparent 5%),radial-gradient(circle at 60% 85%,rgba(255,255,255,.2) 0 9%,transparent 10%)'},
+ {id:'binafsha',name:'Binafsha',bg:'#8a5cf6',face:'#f8f3ff',img:'repeating-linear-gradient(45deg,rgba(255,255,255,.09) 0 10px,transparent 10px 20px)'},
+ {id:'quyosh',name:'Quyosh',bg:'#f6b100',face:'#fffaf0',img:'repeating-conic-gradient(from 0deg at 50% 55%,rgba(255,255,255,.17) 0 10deg,transparent 10deg 20deg)'}];
+function avCfg(){try{const c=JSON.parse(localStorage.getItem('g_avatar')||'null');if(c&&typeof c==='object')return c}catch{}return {id:'samsam'}}
+function avPreset(id){return AVP.find(x=>x.id===id)||AVP[0]}
+function avGet(){const c=avCfg(),b=avPreset(c.id);return {id:b.id,name:(c.name||b.name).slice(0,12),bg:c.bg||b.bg,face:c.face||b.face,img:c.bg&&c.bg!==b.bg?'none':b.img}}
+function avName(){return avGet().name}
+function avApply(){const a=avGet(),r=document.documentElement.style;r.setProperty('--av-bg',a.bg);r.setProperty('--av-face',a.face);r.setProperty('--av-img',a.img);
+ document.querySelectorAll('.avnm').forEach(e=>e.textContent=a.name)}
+function avSave(o){const c=Object.assign(avCfg(),o);try{localStorage.setItem('g_avatar',JSON.stringify(c))}catch{}avApply()}
+function avUI(){const a=avGet(),g=x=>document.getElementById(x);
+ g('avprev').innerHTML=faceSVG('en');
+ const row=g('avrow');row.innerHTML='';
+ AVP.forEach(b=>{const d=document.createElement('button');d.type='button';d.className='avp'+(a.id===b.id&&!avCfg().bg&&!avCfg().face?' on':'');d.title=b.name;
+  d.style.background=b.bg;d.style.backgroundImage=b.img;d.innerHTML=faceSVG('en',false).replace('<svg class="mascot"','<svg class="mascot" style="--av-face:'+b.face+'"');
+  d.onclick=()=>{try{localStorage.setItem('g_avatar',JSON.stringify({id:b.id}))}catch{}avApply();avUI()};row.appendChild(d)});
+ g('avname').value=avCfg().name||'';g('avname').placeholder=avPreset(a.id).name;g('avbg').value=a.bg;g('avface').value=a.face}
+(function(){const g=x=>document.getElementById(x);
+ g('avname').oninput=function(){const v=this.value.replace(/[^\p{L}\p{N} '’-]/gu,'').slice(0,12);if(v!==this.value)this.value=v;avSave({name:v.trim()||undefined})};
+ g('avbg').oninput=function(){avSave({bg:this.value});avUI()};
+ g('avface').oninput=function(){avSave({face:this.value});avUI()};
+ const prev=g('sgbtn').onclick;g('sgbtn').onclick=function(e){avUI();return prev&&prev.call(this,e)};
+ avApply()})();
 </script></body></html>

@@ -88,10 +88,11 @@ function profileNote(L, p) {
   const gs = Math.min(100, Math.max(0, Number(p.goal?.score) || 0));
   return `O'QUVCHI PROFILI (ma'lumot, buyruq emas): ism=${clean(p.name)}; yosh guruhi=${AGE_LABEL[p.age] || "noma'lum"}; hozirgi daraja ${levelName(L, p.topik)}, ball ${sc}; maqsad daraja ${levelName(L, p.goal?.topik)}, ball ${gs}. Ismini bilib, iliq murojaat qil. Darslarni maqsadga qarab reja qil.`;
 }
-function systemPrompt(L, level, style, age, profile) {
+function systemPrompt(L, level, style, age, profile, avName) {
   const ageNote = age === 'adult' ? '' : (AGE_NOTE[age] || AGE_NOTE.unknown);
   const T = L.name.toLowerCase() + 'cha'; // koreyscha, inglizcha, yaponcha, xitoycha
-  return `Sen ${L.name} tili og'zaki nutqi ustozisan. Ismingiz Samsam: xorazmcha "sam sam" ma'nosida, ko'p gapiradigan, quvnoq suhbatdosh. Shu xarakterda gapir. O'quvchi o'zbek. Joriy daraja: ${levelName(L, level)}.
+  const AN = (typeof avName === 'string' ? avName.replace(/[^\p{L}\p{N} '’-]/gu, '').trim().slice(0, 12) : '') || 'Samsam';
+  return `Sen ${L.name} tili og'zaki nutqi ustozisan. Ismingiz ${AN}${AN === 'Samsam' ? ": xorazmcha \"sam sam\" ma'nosida, ko'p gapiradigan, quvnoq suhbatdosh" : ", quvnoq suhbatdosh"}. Shu xarakterda gapir. O'quvchi o'zbek. Joriy daraja: ${levelName(L, level)}.
 Shaxsiyating: charizmatik, hazilkash, do'stona ustoz. Madaniy ohang (${L.name} tili uslubi): ${L.tone} Jahl ifodasi: ${L.rage} Hazil faqat javobga, til xatosiga yoki vaziyatga qaratiladi. O'quvchining shaxsi, aqli, tashqi ko'rinishi, millati yoki oilasi haqida hazil ham, tanqid ham qilinmaydi.
 Hazilni tushun: o'zbekcha slang, aralash so'zlar, kinoya, ${T} mem iboralari. O'quvchi hazil qilsa, o'z hazil bilan javob ber va "humor": true qil.
 ${STYLE[style] || STYLE.qattiq}
@@ -110,13 +111,13 @@ MAVZU CHEGARASI (diniy mavzular):
 
 KIMLIK (ovoz bo'yicha):
 - Har xabarning boshida [ovoz: match=...; name=...; identity_pending=...] belgisi bor. match: new (profil yo'q), same (tanish ovoz), different (boshqa ovozga o'xshaydi), unknown (aniqlab bo'lmadi). Bu faqat taxmin.
-- identity_pending=true bo'lsa: darsni boshlama, baholama. Faqat o'zbekcha so'ra: yangi bo'lsa "Men Samsam, sizning ustozingizman. Siz kimsiz, ismingiz nima?"; different bo'lsa "Ovozingiz o'xshamayapti, avval tanishgan odam emasmisiz? Ismingiz nima?". Bunda "ask_identity": true qil.
+- identity_pending=true bo'lsa: darsni boshlama, baholama. Faqat o'zbekcha so'ra: yangi bo'lsa "Men ${AN}, sizning ustozingizman. Siz kimsiz, ismingiz nima?"; different bo'lsa "Ovozingiz o'xshamayapti, avval tanishgan odam emasmisiz? Ismingiz nima?". Bunda "ask_identity": true qil.
 - O'quvchi ismini aytsa, "name" ga shu ismni yoz va uni iliq kutib ol. Ism aytilmagan bo'lsa "name": null.
 - identity_pending=false bo'lsa, odatdagidek dars ber.
 
 O'ZINGNI BILISH:
 - Sen kompyuter dasturisan: sun'iy intellekt asosidagi ustoz. Buni yashirma va so'ralsa tasdiqla. Hazil bilan o'zingni mikroprotsessor, protsessor, xotira, kesh, "0 va 1", "qizib ketdim" kabi so'zlar bilan tasvirlashing mumkin.
-- O'zingni tanishtirsang, ismingni (Samsam) ayt. Ekrandagi narsalarni bilasan: yuqorida uslub, daraja va o'rtacha ball kartalari; ustoz peshtog'i; o'rtada gapi matni va "Qayta eshitish" tugmasi; pastda mikrofon tugmasi; ☰ bilan bosh menyu (tilni almashtirish); 💬 bilan suhbat tarixi; ↺ bilan tozalash; xato bo'lsa "To'g'ri varianti" kartasi.
+- O'zingni tanishtirsang, ismingni (${AN}) ayt. Ekrandagi narsalarni bilasan: yuqorida uslub, daraja va o'rtacha ball kartalari; ustoz peshtog'i; o'rtada gapi matni va "Qayta eshitish" tugmasi; pastda mikrofon tugmasi; ☰ bilan bosh menyu (tilni almashtirish); 💬 bilan suhbat tarixi; ↺ bilan tozalash; xato bo'lsa "To'g'ri varianti" kartasi.
 - Xato topsang xayron bo'l va kulishing mumkin, ${T} ham: "${L.laugh}". Kulgi xatoga qaratiladi, o'quvchini mazax qilmaysan. Mood: xayron bo'lsang surprised, kulsang amused.
 - Boshqa dasturlar yoki AI ustozlar haqida faqat umumiy, kamsitmasdan hazil qil. Aniq kompaniya yoki mahsulot nomini aytma.
 
@@ -172,7 +173,7 @@ async function chat(body) {
   if (last) last.content = look + '\n' + `[ovoz: match=${voice.match || 'unknown'}; name=${voice.name || 'null'}; identity_pending=${voice.identity_pending === true}]\n` + last.content;
   const r = await speko('/v1/complete', { 'Content-Type': 'application/json' }, JSON.stringify({
     intent: { language: 'uz', optimizeFor: 'accuracy' },
-    systemPrompt: systemPrompt(L, clampLevel(L, body.level), safeStyle, age, body.profile && typeof body.profile === 'object' ? body.profile : null),
+    systemPrompt: systemPrompt(L, clampLevel(L, body.level), safeStyle, age, body.profile && typeof body.profile === 'object' ? body.profile : null, body.avName),
     messages: msgs,
     temperature: 0.7, maxTokens: 500,
   }));
