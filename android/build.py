@@ -3,7 +3,7 @@ import re
 html=open('/home/claude/koreys-ustoz/public/index.html').read()
 srv=open('/home/claude/koreys-ustoz/server.mjs').read()
 cut=lambda a,b:srv[srv.index(a):srv.index(b)]
-logic=cut('// SSE javobidan','function pcmToWav').replace('export function','function')
+logic=cut('// SSE javobidan','function pcmToWav').replace('export function','function').replace('async function chatStream(','async function chatStreamSrv(')
 shim='''const MOOD_TTS = {
   furious: ['Speak aggressively: harsh, loud, clipped, shouting with barely controlled fury, like an angry drill sergeant. Never insult anyone.', 1.12],
   stern: ['Speak coldly and sternly: low, firm, measured, a disappointed strict teacher.', 0.95],
@@ -34,7 +34,18 @@ async function speko(path,headers,body){
  if(r.status===429)throw Error(m||'Bugungi bepul limit tugadi')
  if(r.status===503)throw Error('Server hali sozlanmagan. Keyinroq urinib ko\\'ring')
  throw Error('Speko '+r.status+': '+(m||new TextDecoder().decode(d).slice(0,200)))}
+async function spekoStream(path,headers,body){
+ const bytes=typeof body==='string'?new TextEncoder().encode(body):body;let tok=SB_KEY;
+ try{if(AUTH)tok=await acToken()}catch{}
+ let r;try{r=await fetch(SB_URL+'/functions/v1/speko-proxy?path='+encodeURIComponent(path),{method:'POST',headers:{...headers,apikey:SB_KEY,Authorization:'Bearer '+tok,'x-device':DEVID},body:bytes})}
+ catch{throw Error("Internet aloqasi yo'q. Qayta urinib ko'ring")}
+ if(r.ok)return r;
+ const d=new Uint8Array(await r.arrayBuffer());let m='';try{m=JSON.parse(new TextDecoder().decode(d)).message||''}catch{}
+ if(r.status===429)throw Error(m||'Bugungi bepul limit tugadi')
+ if(r.status===503)throw Error('Server hali sozlanmagan. Keyinroq urinib ko\\'ring')
+ throw Error('Speko '+r.status+': '+(m||new TextDecoder().decode(d).slice(0,200)))}
 '''+logic+'''
+window.__chatStream=(p,on)=>chatStreamSrv(p,on);
 function pcmToWav16(pcm,rate){const v=new Int16Array(pcm.buffer,0,pcm.length>>1);return toWav(Array.from(v,x=>x/32767),rate)}
 const ACCENT = { ko:'Korean', ja:'Japanese', zh:'Mandarin Chinese', fr:'French', en:'English', es:'Spanish', it:'Italian', de:'German', tr:'Turkish', ru:'Russian', ar:'Arabic' };
 function ttsInstr(lang,target,mt){const L=lang==='uz'?'Uzbek':(ACCENT[target]||'Korean');return 'Pronounce as a native '+L+' speaker with natural rhythm, intonation and a clear accent, never robotic or flat. '+(mt?mt[0]:'Speak clearly in a friendly, calm teacher voice.')+' Show the emotion strongly in the voice; vary pitch and pace within sentences.';}

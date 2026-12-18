@@ -40,10 +40,14 @@ async function transcribe(audio, lang, provider) {
 // Aralash nutq: ikki xil tanish natijasi olinadi (maqsad til + o'zbekcha), AI ularni birlashtiradi
 async function listen(audio, target = 'ko') {
   const t = LANGS[target] ? target : 'ko';
-  const res = await Promise.allSettled([transcribe(audio, t, 'soniox'), transcribe(audio, 'uz')]);
-  if (res.every(x => x.status === 'rejected')) throw res[0].reason;
-  const [a, b] = res.map(x => (x.status === 'fulfilled' ? x.value : ''));
-  return { a, b };
+  // Ikkala tanish parallel; biri tugagach ikkinchisiga ko'pi bilan 0.9 soniya beriladi (kechikishni kamaytiradi)
+  const ps = [transcribe(audio, t, 'soniox'), transcribe(audio, 'uz')].map(p => p.then(v => ({ v }), e => ({ e })));
+  const first = await Promise.race(ps.map((p, i) => p.then(r => ({ r, i }))));
+  const o = 1 - first.i;
+  const second = first.r.e ? await ps[o] : await Promise.race([ps[o], new Promise(ok => setTimeout(() => ok({ v: '' }), 900))]);
+  const res = first.i === 0 ? [first.r, second] : [second, first.r];
+  if (res.every(x => x.e)) throw res[0].e;
+  return { a: res[0].v || '', b: res[1].v || '' };
 }
 
 // Tillar: nom (o'zbekcha), imtihon, daraja nomlari, kulgi ifodasi. Har til uchun alohida xotira saqlanadi.
@@ -134,8 +138,8 @@ JAVOB FORMATI:
 - "rage": faqat shafqatsiz rejimda, o'quvchi bir xil xatoni takrorlasa yoki tuzatishni e'tiborsiz qoldirsa true. Bunda ustoz xatoga baqiradi (masalan: "Bu xato!!! Qayta!"), lekin o'quvchini so'kmaydi va haqorat qilmaydi. Boshqa holatda false.
 - "mood": happy, amused, proud, stern, surprised, playful, sad, thinking, furious dan biri (neutral faqat umuman hissiyot bo'lmasa; odatda biror hissiyot bo'ladi). "furious" faqat rage true bo'lganda. Xato bo'lsa stern yoki thinking, to'g'ri bo'lsa happy yoki proud, hazil bo'lsa amused yoki playful.
 
-Sxema:
-{"heard":"...","has_mistake":false,"correction":"","explanation":"","score":null,"level":null,"mood":"neutral","humor":false,"name":null,"ask_identity":false,"rage":false,"speech":[{"lang":"uz","text":"..."}]}`;
+Sxema (maydonlar TARTIBINI o'zgartirma: "mood", "rage", "humor", "speech" birinchi bo'lib yoziladi, chunki ovoz shu zahoti boshlanadi; "speech" ning BIRINCHI bo'lagi qisqa, bitta jumla bo'lsin):
+{"mood":"neutral","rage":false,"humor":false,"speech":[{"lang":"uz","text":"..."}],"heard":"...","has_mistake":false,"correction":"","explanation":"","score":null,"level":null,"name":null,"ask_identity":false}`;
 }
 
 const FALLBACK = {
@@ -158,7 +162,7 @@ export function parseReply(text) {
   return j;
 }
 
-async function chat(body) {
+function chatRequest(body) {
   const L = langOf(body.lang);
   const history = Array.isArray(body.history) ? body.history : [];
   const voice = body.voice || {};
@@ -171,15 +175,75 @@ async function chat(body) {
   const lk = body.look && typeof body.look === 'object' ? body.look : {};
   const look = `[ko'rinish: bosh kiyim=${HL[lk.hat] || 'noma\'lum'}; mo\'ylov=${HL[lk.mus] || 'noma\'lum'}${lk.fixed === true ? "; HOZIRGINA qo'li bilan to'g'irlab bo'ldi" : ''}]`;
   if (last) last.content = look + '\n' + `[ovoz: match=${voice.match || 'unknown'}; name=${voice.name || 'null'}; identity_pending=${voice.identity_pending === true}]\n` + last.content;
-  const r = await speko('/v1/complete', { 'Content-Type': 'application/json' }, JSON.stringify({
-    intent: { language: 'uz', optimizeFor: 'accuracy' },
+  const payload = {
+    intent: { language: 'uz', optimizeFor: 'latency' },
     systemPrompt: systemPrompt(L, clampLevel(L, body.level), safeStyle, age, body.profile && typeof body.profile === 'object' ? body.profile : null, body.avName),
     messages: msgs,
     temperature: 0.7, maxTokens: 500,
-  }));
+  };
+  return { payload, safeStyle, harshOk };
+}
+
+async function chat(body) {
+  const { payload, safeStyle, harshOk } = chatRequest(body);
+  const r = await speko('/v1/complete', { 'Content-Type': 'application/json' }, JSON.stringify(payload));
   const { text } = await sseDone(r);
   try { const j = parseReply(text); j.rage = safeStyle === 'shafqatsiz' && harshOk && j.rage === true; return { ...j, raw: text }; }
   catch (e) { console.error('Javob formati xato:', e.message, String(text).slice(0, 160)); return { ...FALLBACK, raw: JSON.stringify(FALLBACK) }; }
+}
+
+// Oqimli javob: model yozayotgan paytdayoq tayyor "speech" bo'laklari mijozga yuboriladi
+function speechItems(acc) {
+  const k = acc.indexOf('"speech"'); if (k < 0) return [];
+  let i = acc.indexOf('[', k); if (i < 0) return [];
+  const out = []; i++;
+  while (i < acc.length) {
+    while (i < acc.length && /[\s,]/.test(acc[i])) i++;
+    if (acc[i] !== '{') break;
+    let d = 0, inS = false, esc = false, end = -1;
+    for (let j = i; j < acc.length; j++) {
+      const c = acc[j];
+      if (inS) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inS = false; continue; }
+      if (c === '"') inS = true; else if (c === '{') d++; else if (c === '}') { d--; if (d === 0) { end = j; break; } }
+    }
+    if (end < 0) break;
+    try { out.push(JSON.parse(acc.slice(i, end + 1))); } catch { break; }
+    i = end + 1;
+  }
+  return out.filter(x => typeof x?.text === 'string' && x.text.trim()).slice(0, 8)
+    .map(x => ({ lang: x.lang === 'uz' ? 'uz' : 'tg', text: x.text.slice(0, 600) }));
+}
+
+async function chatStream(body, emit) {
+  const { payload, safeStyle, harshOk } = chatRequest(body);
+  const r = await (typeof spekoStream === 'function' ? spekoStream : speko)('/v1/complete', { 'Content-Type': 'application/json' }, JSON.stringify(payload));
+  let acc = '', doneText = null, sent = 0, meta = false, buf = '';
+  const feed = block => {
+    const event = block.match(/^event: ?(.*)$/m)?.[1];
+    const data = [...block.matchAll(/^data: ?(.*)$/gm)].map(m => m[1]).join('\n');
+    if (event === 'error') throw new Error('Speko xatosi: ' + data);
+    if (event === 'done') { try { doneText = JSON.parse(data).text ?? ''; } catch { doneText = ''; } return; }
+    if (event !== 'delta') return;
+    let t = ''; try { t = JSON.parse(data).text || ''; } catch { return; }
+    if (!t) return;
+    acc += t;
+    if (!meta) { const m = acc.match(/"mood"\s*:\s*"(\w+)"/); if (m) { meta = true; emit({ type: 'meta', mood: MOODS.includes(m[1]) ? m[1] : 'neutral' }); } }
+    const items = speechItems(acc);
+    while (sent < items.length) emit({ type: 'speech', i: sent, ...items[sent++] });
+  };
+  if (r.body?.getReader) {
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true }).replace(/\r/g, '');
+      let k; while ((k = buf.indexOf('\n\n')) >= 0) { feed(buf.slice(0, k)); buf = buf.slice(k + 2); }
+    }
+  } else buf = (await r.text()).replace(/\r/g, '');
+  for (const blk of buf.split('\n\n')) if (blk.trim()) feed(blk);
+  const text = doneText || acc;
+  if (!text) throw new Error('Speko javobi tugallanmadi');
+  try { const j = parseReply(text); j.rage = safeStyle === 'shafqatsiz' && harshOk && j.rage === true; emit({ type: 'final', reply: { ...j, raw: text } }); }
+  catch (e) { console.error('Javob formati xato:', e.message, String(text).slice(0, 160)); emit({ type: 'final', reply: { ...FALLBACK, raw: JSON.stringify(FALLBACK) } }); }
 }
 
 function pcmToWav(pcm, rate) {
@@ -235,6 +299,12 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/api/transcribe') return send(200, await listen(await readBody(req), url.searchParams.get('lang') || 'ko'));
     if (!req.headers['content-type']?.startsWith('application/json')) return send(415, { error: 'JSON kerak' });
     const body = JSON.parse(await readBody(req));
+    if (url.pathname === '/api/chat-stream') {
+      res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache' });
+      try { await chatStream(body, e => res.write(JSON.stringify(e) + '\n')); }
+      catch (e) { res.write(JSON.stringify({ type: 'error', message: e.message }) + '\n'); }
+      return res.end();
+    }
     if (url.pathname === '/api/chat') return send(200, await chat(body));
     if (url.pathname === '/api/tts') { const a = await tts(body); return send(200, a.audio, a.type); }
     send(404, { error: 'Topilmadi' });

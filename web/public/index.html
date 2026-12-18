@@ -568,7 +568,14 @@ async function handle(blob){
   const nt=avNotice((a||'')+' '+(b||''));const wr=nt?(nt==='both'?['hat','mus']:[nt]).filter(k=>avLook[k]!=='on'&&avLook[k]!=='off'&&avLook[k]!=='none'):[];
   const lookNow={...avLook,fixed:wr.length>0};wr.forEach(k=>lookNow[k]='on');if(wr.length)avFix(nt);
   const msg={role:'user',content:'A: '+a+'\nB: '+b};
-  const r=await(await post('/api/chat',{avName:avName(),lang:LANG,history:[...history,msg],level:S.level,style:$('style').value,voice,age:S.age||'',profile:S.profile||null,look:lookNow})).json();
+  const payload={avName:avName(),lang:LANG,history:[...history,msg],level:S.level,style:$('style').value,voice,age:S.age||'',profile:S.profile||null,look:lookNow};
+  let early='neutral',sq=null,got=[],r=null;
+  await chatStream(payload,e=>{
+   if(e.type==='error')throw new Error(e.message||'Xato');
+   if(e.type==='meta'){early=e.mood;return}
+   if(e.type==='speech'){if(!sq){sq=speechQueue(()=>early);setMood(early);status('')}got.push({lang:e.lang,text:e.text});sq.push(e);setSub(got);return}
+   if(e.type==='final')r=e.reply});
+  if(!r)throw new Error('Javob tugallanmadi');
   if(r.ask_identity)asked=true;
   if(r.name){S.name=r.name;if(vp!=null)S.vp=vp}
   else if(!S.vp&&vp!=null)S.vp=vp;
@@ -582,13 +589,34 @@ async function handle(blob){
   let base=r.mood;
   if(base==='neutral'){const sc=typeof r.score==='number'?r.score:null;base=r.humor?'amused':r.has_mistake?'stern':sc!==null&&sc>=80?'proud':sc!==null&&sc>=50?'happy':'thinking'}
   const shown=canAnger&&r.has_mistake&&wrongStreak>=2&&base!=='furious'?'stern':base;
-  setSub(r.speech);setMood(shown);if(r.humor)react('😂');
+  if(got.map(x=>x.text).join('\u0001')!==r.speech.map(x=>x.text).join('\u0001'))setSub(r.speech);setMood(shown);if(r.humor)react('😂');
   if(canAnger&&(r.rage||(r.has_mistake&&wrongStreak>=3&&$('style').value==='shafqatsiz'))){rageFx();wrongStreak=0}
   showFix(r);
   add(r.speech.map(s=>s.text).join('\n'));
   grade(r);
-  speak(r.speech);status('');
+  if(!sq)sq=speechQueue(()=>shown);r.speech.slice(sq.count()).forEach(x=>sq.push(x));sq.close();status('');
  }catch(e){status('Xato: '+e.message)}finally{busy=false;btns.forEach(b=>b.disabled=false)}}
+// Oqimli javob: bo'laklar kelishi bilan ovoz tayyorlanadi va navbat bilan ijro etiladi
+async function chatStream(p,onEv){
+ if(typeof window.__chatStream==='function')return window.__chatStream(p,onEv);
+ const r=await fetch('/api/chat-stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
+ if(!r.ok||!r.body){const j=await(await post('/api/chat',p)).json();onEv({type:'final',reply:j});return}
+ const rd=r.body.getReader(),dec=new TextDecoder();let b='';
+ const line=l=>{if(l.trim())onEv(JSON.parse(l))};
+ for(;;){const{value,done}=await rd.read();if(done)break;b+=dec.decode(value,{stream:true});let k;while((k=b.indexOf('\n'))>=0){line(b.slice(0,k));b=b.slice(k+1)}}
+ line(b)}
+function speechQueue(getMood){
+ const my=++turn;player.pause();const q={my,items:[],n:0,closed:false,wake:null,count:()=>q.items.length};
+ q.push=part=>{if(my!==turn)return;q.items.push(post('/api/tts',{text:part.text,lang:part.lang,target:LANG,mood:getMood()}).then(r=>r.blob()).then(b=>URL.createObjectURL(b)).catch(()=>null));q.wake&&q.wake()};
+ q.close=()=>{q.closed=true;q.wake&&q.wake()};
+ q.run=(async()=>{try{for(;;){
+   if(q.n>=q.items.length){if(q.closed)break;await new Promise(ok=>q.wake=ok);q.wake=null;continue}
+   const url=await q.items[q.n++];if(!url)continue;
+   if(my!==turn||held){URL.revokeObjectURL(url);return}
+   player.src=url;await player.play();await new Promise(ok=>{player.onended=player.onpause=ok});URL.revokeObjectURL(url)}}
+  catch(e){status('Ovoz chiqmadi: '+e.message)}
+  finally{if(my===turn)setTimeout(()=>{if(my===turn&&!document.body.classList.contains('talking'))setMood('neutral')},12000)}})();
+ return q}
 async function speak(parts){const my=++turn;player.pause();
  // Barcha bo'laklar bir vaqtda tayyorlanadi, navbat bilan ijro etiladi (kechikish kamayadi)
  const urls=parts.map(p=>post('/api/tts',{text:p.text,lang:p.lang,target:LANG,mood:(avSvg()||{dataset:{}}).dataset.mood||'neutral'}).then(r=>r.blob()).then(b=>URL.createObjectURL(b)).catch(()=>null));
