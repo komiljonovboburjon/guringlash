@@ -268,7 +268,7 @@ const MOOD_TTS = {
   neutral: ['Speak clearly in a friendly, calm teacher voice.', 1.0],
 };
 const ACCENT = { ko:'Korean', ja:'Japanese', zh:'Mandarin Chinese', fr:'French', en:'English', es:'Spanish', it:'Italian', de:'German', tr:'Turkish', ru:'Russian', ar:'Arabic' };
-function ttsInstr(lang,target,mt){const L=lang==='uz'?'Uzbek':(ACCENT[target]||'Korean');return 'Pronounce as a native '+L+' speaker with natural rhythm, intonation and a clear accent, never robotic or flat. '+(mt?mt[0]:'Speak clearly in a friendly, calm teacher voice.')+' Show the emotion strongly in the voice; vary pitch and pace within sentences.';}
+function ttsInstr(lang,target,mt){const L=lang==='uz'?'Uzbek':(ACCENT[target]||'Korean');return 'You are one single character with ONE fixed voice. This line is part of a bilingual reply that alternates between Uzbek and a foreign language: keep exactly the same pitch, timbre, energy, pace and emotional tone as in the other language, so both sound like the same person speaking in the same mood; only the pronunciation of the words follows the language. Pronounce this line as a native '+L+' speaker with natural rhythm and a clear accent, never robotic or flat. '+(mt?mt[0]:'Speak clearly in a friendly, calm teacher voice.')+' Show the emotion strongly in the voice; vary pitch and pace within sentences.';}
 // lang: "uz" yoki "tg" (maqsad til); target: til kodi (ko, en, ja, zh)
 async function tts({ text, lang, target, mood }) {
   const mt = MOOD_TTS[mood] || null;
