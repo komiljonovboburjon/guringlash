@@ -393,6 +393,7 @@ body.imm #mw{animation:immexp .5s cubic-bezier(.2,.8,.2,1) both}
 #nt .nitem{display:flex;gap:10px;text-align:left;padding:12px;border-radius:14px;border:2px solid #e5e5e5;border-bottom-width:4px;margin:8px 0;background:#fff}
 #nt .nitem.un{border-color:#f0543a;background:#fff4f1}
 #nt .nitem b{display:block;font-size:14px}#nt .nitem span{font-size:14px;color:#3c3c3c}#nt .nitem small{display:block;color:#8a8a8a;margin-top:2px}
+.tvg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tvb{font:inherit;font-weight:800;font-size:13px;padding:10px 6px;border-radius:12px;border:2px solid #e5e5e5;border-bottom-width:4px;background:#fff;color:#3c3c3c;cursor:pointer}.tvb:active{transform:translateY(2px);border-bottom-width:2px}.tvb:disabled{opacity:.6}
 </style></head><body>
 
 <!-- Bosh menyu: tilni tanlash -->
@@ -414,6 +415,12 @@ body.imm #mw{animation:immexp .5s cubic-bezier(.2,.8,.2,1) both}
 <p class="sgsec">AVATAR</p>
 <div class="avsec"><div class="avprev" id="avprev"></div><div class="avrow" id="avrow"></div>
 <div class="avcols"><label>Fon rangi <input id="avbg" type="color"></label><label>Yuz rangi <input id="avface" type="color"></label></div></div>
+<p class="sgsec">OVOZ</p>
+<div class="avsec"><label style="display:block">Gapirish tezligi: <b id="spv">1.0×</b>
+<input id="spd" type="range" min="0.7" max="1.4" step="0.05" value="1" style="width:100%;accent-color:#e0391f"></label>
+<div class="sgrow" style="margin:6px 0 10px"><button class="pbtn" type="button" id="sprst">Odatiy (1.0×)</button></div>
+<p class="pnote" style="text-align:left">Sinash uchun tilni bosing: ustoz shu tilda o'zini tanishtiradi (tanlangan tezlikda).</p>
+<div class="tvg" id="tvg"></div></div>
 <p class="sgsec">AKKAUNT</p>
 <label>Telefon raqam <input id="sgphone" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" maxlength="20"></label>
 <label>Telegram username <input id="sgtg" placeholder="@username" maxlength="33"></label>
@@ -607,7 +614,7 @@ async function chatStream(p,onEv){
  line(b)}
 function speechQueue(getMood){
  const my=++turn;player.pause();const q={my,items:[],n:0,closed:false,wake:null,count:()=>q.items.length};
- q.push=part=>{if(my!==turn)return;q.items.push(post('/api/tts',{text:part.text,lang:part.lang,target:LANG,mood:getMood()}).then(r=>r.blob()).then(b=>URL.createObjectURL(b)).catch(()=>null));q.wake&&q.wake()};
+ q.push=part=>{if(my!==turn)return;q.items.push(post('/api/tts',{text:part.text,lang:part.lang,target:LANG,rate:getSpeed(),mood:getMood()}).then(r=>r.blob()).then(b=>URL.createObjectURL(b)).catch(()=>null));q.wake&&q.wake()};
  q.close=()=>{q.closed=true;q.wake&&q.wake()};
  q.run=(async()=>{try{for(;;){
    if(q.n>=q.items.length){if(q.closed)break;await new Promise(ok=>q.wake=ok);q.wake=null;continue}
@@ -619,7 +626,7 @@ function speechQueue(getMood){
  return q}
 async function speak(parts){const my=++turn;player.pause();
  // Barcha bo'laklar bir vaqtda tayyorlanadi, navbat bilan ijro etiladi (kechikish kamayadi)
- const urls=parts.map(p=>post('/api/tts',{text:p.text,lang:p.lang,target:LANG,mood:(avSvg()||{dataset:{}}).dataset.mood||'neutral'}).then(r=>r.blob()).then(b=>URL.createObjectURL(b)).catch(()=>null));
+ const urls=parts.map(p=>post('/api/tts',{text:p.text,lang:p.lang,target:LANG,rate:getSpeed(),mood:(avSvg()||{dataset:{}}).dataset.mood||'neutral'}).then(r=>r.blob()).then(b=>URL.createObjectURL(b)).catch(()=>null));
  try{for(const u of urls){const url=await u;if(!url)continue;if(my!==turn||held){URL.revokeObjectURL(url);return}
   player.src=url;await player.play();await new Promise(ok=>{player.onended=player.onpause=ok});URL.revokeObjectURL(url)}}
  catch(e){status('Ovoz chiqmadi: '+e.message)}
@@ -1070,4 +1077,21 @@ let TG_BOT='';
  const ab=window.appBack;window.appBack=function(){if(!g('nt').hidden){g('nt').hidden=true;return true}return ab?ab():false};
  ntBadge();
 })();
+
+// Gapirish tezligi va til bo'yicha ovoz sinovi (Sozlamalar)
+function getSpeed(){try{const v=parseFloat(localStorage.getItem('g_speed'));return v>=.6&&v<=1.6?v:1}catch{return 1}}
+(()=>{const sl=$('spd'),vl=$('spv');if(!sl)return;
+ const show=v=>{vl.textContent=Number(v).toFixed(2).replace(/0$/,'')+'×'};
+ sl.value=getSpeed();show(sl.value);
+ sl.oninput=()=>{show(sl.value);try{localStorage.setItem('g_speed',sl.value)}catch{}};
+ $('sprst').onclick=()=>{sl.value=1;sl.oninput()};
+ const T=[['uz','Oʻzbekcha','Salom! Men Samsamman. Bugun birga mashq qilamiz.'],['ko','한국어','안녕하세요! 저는 삼삼이에요. 오늘도 같이 공부해요.'],['en','English','Hello! I am Samsam. Let us practice together today.'],['ja','日本語','こんにちは！サムサムです。今日も一緒に勉強しましょう。'],['zh','中文','你好！我是三三。今天一起学习吧。'],['tr','Türkçe','Merhaba! Ben Samsam. Bugün birlikte çalışalım.'],['ru','Русский','Привет! Я Самсам. Давай сегодня позанимаемся вместе.'],['de','Deutsch','Hallo! Ich bin Samsam. Heute üben wir zusammen.'],['fr','Français','Bonjour ! Je suis Samsam. Travaillons ensemble aujourd’hui.'],['es','Español','¡Hola! Soy Samsam. Hoy practicamos juntos.'],['it','Italiano','Ciao! Sono Samsam. Oggi ci esercitiamo insieme.'],['ar','العربية','مرحباً! أنا سامسام. لنتدرب معاً اليوم.']];
+ let aud=null;const box=$('tvg');
+ for(const [code,name,text] of T){const b=document.createElement('button');b.type='button';b.className='tvb';b.textContent='▶ '+name;
+  b.onclick=async()=>{b.disabled=true;b.textContent='…';$('sgerr').textContent='';
+   try{const r=await post('/api/tts',{text,lang:code==='uz'?'uz':'tg',target:code==='uz'?(LANG||'ko'):code,mood:'neutral',rate:getSpeed()});const bl=await r.blob();const u=URL.createObjectURL(bl);
+    if(aud)aud.pause();aud=new Audio(u);aud.onended=()=>URL.revokeObjectURL(u);await aud.play()}
+   catch(e){$('sgerr').textContent='Ovoz chiqmadi: '+e.message}
+   finally{b.disabled=false;b.textContent='▶ '+name}};
+  box.append(b)}})();
 </script></body></html>

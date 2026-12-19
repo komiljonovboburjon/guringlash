@@ -270,14 +270,15 @@ const MOOD_TTS = {
 const ACCENT = { ko:'Korean', ja:'Japanese', zh:'Mandarin Chinese', fr:'French', en:'English', es:'Spanish', it:'Italian', de:'German', tr:'Turkish', ru:'Russian', ar:'Arabic' };
 function ttsInstr(lang,target,mt){const L=lang==='uz'?'Uzbek':(ACCENT[target]||'Korean');return 'You are one single character with ONE fixed voice. This line is part of a bilingual reply that alternates between Uzbek and a foreign language: keep exactly the same pitch, timbre, energy, pace and emotional tone as in the other language, so both sound like the same person speaking in the same mood; only the pronunciation of the words follows the language. Pronounce this line as a native '+L+' speaker with natural rhythm and a clear accent, never robotic or flat. '+(mt?mt[0]:'Speak clearly in a friendly, calm teacher voice.')+' Show the emotion strongly in the voice; vary pitch and pace within sentences.';}
 // lang: "uz" yoki "tg" (maqsad til); target: til kodi (ko, en, ja, zh)
-async function tts({ text, lang, target, mood }) {
+async function tts({ text, lang, target, mood, rate }) {
   const mt = MOOD_TTS[mood] || null;
+  const sp = Math.min(1.6, Math.max(0.6, (mt ? mt[1] : 1) * (Number(rate) || 1)));
   if (process.env.NEURONAI_API_KEY) {
     try {
       const nr = await fetch('https://my.neuronai.uz/api/v1/tts/synthesize', {
         method: 'POST',
         headers: { authorization: 'Bearer ' + process.env.NEURONAI_API_KEY, 'content-type': 'application/json', accept: 'audio/wav', 'idempotency-key': crypto.randomUUID() },
-        body: JSON.stringify({ text: text.slice(0, 600), voice_id: process.env.NEURONAI_VOICE || 'sardor', language: lang === 'uz' ? 'uz' : (target === 'ar' ? 'arb' : (LANGS[target] ? target : 'ko')), quality: 'fast', ...(mt && { speed: Math.min(1.25, Math.max(0.8, mt[1])) }) }),
+        body: JSON.stringify({ text: text.slice(0, 600), voice_id: process.env.NEURONAI_VOICE || 'sardor', language: lang === 'uz' ? 'uz' : (target === 'ar' ? 'arb' : (LANGS[target] ? target : 'ko')), quality: 'fast', speed: sp }),
       });
       if (nr.ok) return { audio: Buffer.from(await nr.arrayBuffer()), type: 'audio/wav' };
       console.error('NeuronAI', nr.status);
@@ -285,7 +286,7 @@ async function tts({ text, lang, target, mood }) {
   }
   const code = lang === 'uz' ? 'uz' : (LANGS[target] ? target : 'ko');
   const r = await speko('/v1/synthesize', { 'Content-Type': 'application/json' }, JSON.stringify({
-    text, intent: { language: code }, model: TTS_MODEL, instructions: ttsInstr(lang,target,mt), ...(mt && { speed: mt[1] }), ...((TTS_VOICES[target] || TTS_VOICE) && { voice: TTS_VOICES[target] || TTS_VOICE }),
+    text, intent: { language: code }, model: TTS_MODEL, instructions: ttsInstr(lang,target,mt), speed: sp, ...((TTS_VOICES[target] || TTS_VOICE) && { voice: TTS_VOICES[target] || TTS_VOICE }),
     constraints: { allowedProviders: { tts: ['openai'] } },
   }));
   let audio = Buffer.from(await r.arrayBuffer());
