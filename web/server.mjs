@@ -40,11 +40,11 @@ async function transcribe(audio, lang, provider) {
 // Aralash nutq: ikki xil tanish natijasi olinadi (maqsad til + o'zbekcha), AI ularni birlashtiradi
 async function listen(audio, target = 'ko') {
   const t = LANGS[target] ? target : 'ko';
-  // Ikkala tanish parallel; biri tugagach ikkinchisiga ko'pi bilan 0.9 soniya beriladi (kechikishni kamaytiradi)
+  // Ikkala tanish parallel; biri tugagach ikkinchisiga ko'pi bilan 0.35 soniya beriladi (kechikishni kamaytiradi)
   const ps = [transcribe(audio, t, 'soniox'), transcribe(audio, 'uz')].map(p => p.then(v => ({ v }), e => ({ e })));
   const first = await Promise.race(ps.map((p, i) => p.then(r => ({ r, i }))));
   const o = 1 - first.i;
-  const second = first.r.e ? await ps[o] : await Promise.race([ps[o], new Promise(ok => setTimeout(() => ok({ v: '' }), 900))]);
+  const second = first.r.e ? await ps[o] : await Promise.race([ps[o], new Promise(ok => setTimeout(() => ok({ v: '' }), 350))]);
   const res = first.i === 0 ? [first.r, second] : [second, first.r];
   if (res.every(x => x.e)) throw res[0].e;
   return { a: res[0].v || '', b: res[1].v || '' };
@@ -179,7 +179,7 @@ function chatRequest(body) {
     intent: { language: 'uz', optimizeFor: 'latency' },
     systemPrompt: systemPrompt(L, clampLevel(L, body.level), safeStyle, age, body.profile && typeof body.profile === 'object' ? body.profile : null, body.avName),
     messages: msgs,
-    temperature: 0.7, maxTokens: 500,
+    temperature: 0.7, maxTokens: 380,
   };
   return { payload, safeStyle, harshOk };
 }
@@ -272,6 +272,17 @@ function ttsInstr(lang,target,mt){const L=lang==='uz'?'Uzbek':(ACCENT[target]||'
 // lang: "uz" yoki "tg" (maqsad til); target: til kodi (ko, en, ja, zh)
 async function tts({ text, lang, target, mood }) {
   const mt = MOOD_TTS[mood] || null;
+  if (process.env.NEURONAI_API_KEY) {
+    try {
+      const nr = await fetch('https://my.neuronai.uz/api/v1/tts/synthesize', {
+        method: 'POST',
+        headers: { authorization: 'Bearer ' + process.env.NEURONAI_API_KEY, 'content-type': 'application/json', accept: 'audio/wav', 'idempotency-key': crypto.randomUUID() },
+        body: JSON.stringify({ text: text.slice(0, 600), voice_id: process.env.NEURONAI_VOICE || 'sardor', language: lang === 'uz' ? 'uz' : (target === 'ar' ? 'arb' : (LANGS[target] ? target : 'ko')), quality: 'fast', ...(mt && { speed: Math.min(1.25, Math.max(0.8, mt[1])) }) }),
+      });
+      if (nr.ok) return { audio: Buffer.from(await nr.arrayBuffer()), type: 'audio/wav' };
+      console.error('NeuronAI', nr.status);
+    } catch (e) { console.error('NeuronAI', e.message); }
+  }
   const code = lang === 'uz' ? 'uz' : (LANGS[target] ? target : 'ko');
   const r = await speko('/v1/synthesize', { 'Content-Type': 'application/json' }, JSON.stringify({
     text, intent: { language: code }, model: TTS_MODEL, instructions: ttsInstr(lang,target,mt), ...(mt && { speed: mt[1] }), ...((TTS_VOICES[target] || TTS_VOICE) && { voice: TTS_VOICES[target] || TTS_VOICE }),
