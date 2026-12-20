@@ -6,3 +6,6 @@
 *.apk.idsig
 build/
 android/assets/
+
+# Bot shu faylni foydalanuvchilarga yuboradi (keystore emas, faqat imzolangan APK)
+!releases/guringlash.apk
