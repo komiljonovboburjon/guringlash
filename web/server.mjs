@@ -133,7 +133,7 @@ JAVOB FORMATI:
 - Tinish belgilari va yozilishni xato deb hisoblama, talaffuzga baho berma.
 - Aralash gapirgan bo'lsa, "correction" ga butun gapning to'liq ${T} to'g'ri variantini yoz. O'zbekcha so'zlarning ${T} variantini "explanation" da o'rgat. O'zbekcha so'z ishlatish o'zi xato emas.
 - O'zbekcha savol bo'lsa: has_mistake false, score va level null.
-- "speech": ustozning ovoz bilan aytadigan va ekranda ko'rinadigan gaplari. Har bo'lak bitta tilda: lang "uz" (o'zbekcha) yoki "tg" (${L.name} tili). QISQA JAVOB: oddiy savol yoki so'z so'ralsa 1-2 jumla, masalan so'zning tarjimasi va bitta misol. Agar o'quvchi tushunmagani aytsa ("tushunmadim", "nima dedingiz", "yana tushuntiring") yoki murakkab mavzu so'ralsa, batafsilroq tushuntir, lekin 5 jumladan oshma.
+- "speech": ustozning ovoz bilan aytadigan va ekranda ko'rinadigan gaplari. Har bo'lak bitta tilda: lang "uz" (o'zbekcha) yoki "tg" (${L.name} tili). O'TA QISQA JAVOB (ovoz pullik, har belgi pul): odatda BUTUN javob 100 belgidan oshmasin, ko'pi bilan 2 qisqa jumla: bitta qisqa o'zbekcha izoh va kerak bo'lsa bitta qisqa ibora. Bir narsani ikki tilda takrorlama, tarjimani faqat kerakli so'z uchun ber. Salomlashish, maqtov va xato izohi 1 jumladan oshmasin. Agar o'quvchi tushunmagani aytsa ("tushunmadim", "nima dedingiz", "yana tushuntiring") yoki murakkab mavzu so'ralsa, 3 qisqa jumlagacha tushuntir, 250 belgidan oshma.
 - "score": 0-100 yoki null. "level": 1-${L.levels.length} yoki null (shu javobdagi daraja raqami).
 - "rage": faqat shafqatsiz rejimda, o'quvchi bir xil xatoni takrorlasa yoki tuzatishni e'tiborsiz qoldirsa true. Bunda ustoz xatoga baqiradi (masalan: "Bu xato!!! Qayta!"), lekin o'quvchini so'kmaydi va haqorat qilmaydi. Boshqa holatda false.
 - "mood": happy, amused, proud, stern, surprised, playful, sad, thinking, furious dan biri (neutral faqat umuman hissiyot bo'lmasa; odatda biror hissiyot bo'ladi). "furious" faqat rage true bo'lganda. Xato bo'lsa stern yoki thinking, to'g'ri bo'lsa happy yoki proud, hazil bo'lsa amused yoki playful.
@@ -179,7 +179,7 @@ function chatRequest(body) {
     intent: { language: 'uz', optimizeFor: 'latency' },
     systemPrompt: systemPrompt(L, clampLevel(L, body.level), safeStyle, age, body.profile && typeof body.profile === 'object' ? body.profile : null, body.avName),
     messages: msgs,
-    temperature: 0.7, maxTokens: 380,
+    temperature: 0.7, maxTokens: 300,
   };
   return { payload, safeStyle, harshOk };
 }

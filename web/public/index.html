@@ -434,7 +434,8 @@ body.imm #mw{animation:immexp .5s cubic-bezier(.2,.8,.2,1) both}
 <p class="pnote" id="sgs">Streak: 0 kun</p>
 <p class="sgsec">TARIF</p>
 <div class="avsec"><p class="pnote" id="sgplan" style="text-align:left">Tarif: yuklanmoqda…</p><div class="pwbar"><i id="sgplb"></i></div>
-<button class="pbtn" type="button" id="sgtar" style="margin-top:8px">Tariflar</button></div>
+<button class="pbtn" type="button" id="sgtar" style="margin-top:8px">Tariflar</button>
+<button class="pbtn" type="button" id="sgref" style="margin-top:8px">🎁 Do'st taklif qilish (+300 kredit)</button><p class="pnote" id="sgrefn" style="text-align:left"></p></div>
 <p class="sgsec">PROFIL</p>
 <div class="sgrow"><select id="sgpl" aria-label="Til"></select><button class="pbtn" type="button" id="sgedit">Tahrirlash</button></div>
 <p class="sgsec">AVATAR</p>
@@ -1144,7 +1145,7 @@ function applyPlan(){
  const st=$('style');if(st){for(const o of st.options)if(o.value!=='yumshoq')o.disabled=!hasStyles();if(!hasStyles()&&st.value!=='yumshoq')st.value='yumshoq'}
  if(PLAN_OK&&!hasAvatars()){const c=avCfg();if(c.id!=='samsam'||c.bg||c.face){try{localStorage.setItem('g_avatar',JSON.stringify({id:'samsam'}))}catch{}avApply()}}
  const pl=$('sgplan');if(pl){const left=Math.max(0,PLAN.limit-PLAN.used);
-  pl.textContent=(AUTH?PLAN.name:'Mehmon')+' · bugun '+Math.round(PLAN.used)+' / '+PLAN.limit+' kredit'+(PLAN.until?' · '+new Date(PLAN.until).toLocaleDateString('uz-UZ')+' gacha':'')+' · qoldi ~'+Math.floor(left/120)+' javob';
+  pl.textContent=(AUTH?PLAN.name:'Mehmon')+' · bugun '+Math.round(PLAN.used)+' / '+PLAN.limit+' kredit'+(PLAN.until?' · '+new Date(PLAN.until).toLocaleDateString('uz-UZ')+' gacha':'')+' · qoldi ~'+Math.floor(left/30)+' javob';
   $('sgplb').style.width=Math.min(100,PLAN.used/PLAN.limit*100)+'%'}
  if(typeof avUI==='function'&&!$('sg').hidden)avUI()}
 async function planRefresh(){
@@ -1185,4 +1186,13 @@ window.__paywall=showPaywall;
  const h0=handle;handle=async function(b){try{return await h0(b)}finally{setTimeout(planRefresh,1500)}};
  planRefresh();
 })();
+
+// Taklif: botdagi /ref havolasini ochadi
+(function(){const bt=document.getElementById('sgref');if(!bt)return;
+ bt.onclick=async()=>{const n=document.getElementById('sgrefn');n.textContent='Bot ochilyapti…';
+  try{if(!AUTH){n.textContent='Avval Telegram orqali kiring.';return}
+   const j=await (await fetch(SB_URL+'/functions/v1/tg-bot?setup=1')).json();
+   if(!j||!j.bot)throw new Error('bot');
+   const lk='https://t.me/'+j.bot+'?start=ref';n.innerHTML='Botda <b>Start</b> bosing, u sizga taklif havolasini yuboradi. Do\u2018stingiz kirsa, ikkalangizga 7 kun kuniga +300 kredit.';
+   window.open(lk,'_blank')}catch{n.textContent='Bot hozir ishlamayapti. Keyinroq urinib ko\u2018ring.'}}})();
 </script></body></html>
