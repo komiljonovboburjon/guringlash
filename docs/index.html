@@ -415,6 +415,11 @@ body.imm #mw{animation:immexp .5s cubic-bezier(.2,.8,.2,1) both}
 .pwt li{padding:2px 0 2px 22px;position:relative}.pwt li:before{content:"✓";position:absolute;left:0;color:#1fa86a;font-weight:900}
 .pwnote{color:#777;font-weight:700;font-size:13px;margin:12px 0 0;line-height:1.4}
 .pwnote.ok{color:#1fa86a}
+.pwpay{margin-top:12px;border:2px solid #e5e5e5;border-radius:16px;padding:14px;background:#fff;text-align:left}
+.pwpay h3{margin:0 0 8px;font-size:16px}
+.pwpay .cd{display:flex;align-items:center;gap:8px;background:#f7f7f7;border-radius:12px;padding:10px 12px;font-weight:800;letter-spacing:1px;margin:6px 0}
+.pwpay .cd span{flex:1;word-break:break-all}
+.pwpay p{margin:6px 0;font-size:13px;font-weight:700;color:#555;line-height:1.4}
 .avp.lock{opacity:.45;position:relative}.avp.lock:after{content:"🔒";position:absolute;right:2px;bottom:0;font-size:14px}
 </style></head><body>
 
@@ -479,6 +484,7 @@ body.imm #mw{animation:immexp .5s cubic-bezier(.2,.8,.2,1) both}
 <div class="pwbar"><i id="pwb"></i></div>
 <div id="pwl"></div>
 <button class="pbtn" type="button" id="pwlogin" hidden>Telegram orqali kirish</button>
+<div id="pwpay" class="pwpay" hidden></div>
 <p class="pwnote" id="pws"></p></div></div>
 <div id="tp" hidden>
 <h3>G'AZAB BOSQICHLARI</h3><div class="g"><button class="r" data-a="auto">Avto (qizarish → alanga)</button><button data-a="h1">1-bosqich: qizarish</button><button data-a="h2">2-bosqich: alanga</button><button data-a="boom">Portlash</button><button data-a="calm">Tinchlantirish</button></div>
@@ -1153,7 +1159,7 @@ async function planRefresh(){
  try{PLAN=await sbRpc('guringlash_my_status');PLAN_OK=true}catch{}
  applyPlan();return PLAN}
 function pwUnlock(){document.querySelectorAll('body > *:not(#pw)').forEach(e=>{e.inert=false});if(pwPoll){clearInterval(pwPoll);pwPoll=null}}
-function hidePaywall(){const e=$('pw');if(e)e.hidden=true;pwFrozen=false;pwUnlock()}
+function hidePaywall(){const e=$('pw');if(e)e.hidden=true;const pp=$('pwpay');if(pp){pp.hidden=true;pp.replaceChildren()}if(window.__payT){clearInterval(window.__payT);window.__payT=0}pwFrozen=false;pwUnlock()}
 async function showPaywall(info,frozen){
  pwFrozen=!!frozen;await loadTariffs();
  if(info&&typeof info.used==='number'){PLAN=Object.assign({},PLAN,{used:info.used,limit:info.limit||PLAN.limit})}
@@ -1168,13 +1174,41 @@ async function showPaywall(info,frozen){
   const feats=(Array.isArray(t.features)?t.features:[]).map(f=>'<li>'+f.replace(/</g,'&lt;')+'</li>').join('');
   d.innerHTML='<div class="nm"><span>'+t.name+'</span><span class="pr">'+som(t.price_som)+' so\u2018m</span></div><div class="dl">Kuniga '+t.daily_credits+' kredit</div><ul>'+feats+'</ul>';
   const b=document.createElement('button');b.className='pbtn';b.type='button';b.textContent=guest?'Avval kiring':'Tanlash';b.disabled=guest;
-  b.onclick=async()=>{b.disabled=true;b.textContent='…';try{const o=await sbRpc('guringlash_order',{p_tariff:t.code});$('pws').className='pwnote ok';
-    $('pws').textContent='So\u2018rovingiz qabul qilindi ('+t.name+', '+som(t.price_som)+' so\u2018m). To\u2018lov tizimi tez orada ulanadi; to\u2018lov tasdiqlangach tarif o\u2018zi yoqiladi.'}
-   catch(e){$('pws').textContent='Xato: '+e.message}finally{b.disabled=false;b.textContent='Tanlash'}};
+  b.onclick=async()=>{b.disabled=true;b.textContent='…';try{const o=await sbRpc('guringlash_order',{p_tariff:t.code});$('pws').textContent='';showPay(o,t)}
+   catch(e){$('pws').className='pwnote';$('pws').textContent='Xato: '+e.message}finally{b.disabled=false;b.textContent='Tanlash'}};
   d.append(b);L.append(d)});
  if(frozen){document.querySelectorAll('body > *:not(#pw)').forEach(e=>{e.inert=true});
   if(!pwPoll)pwPoll=setInterval(async()=>{if(!AUTH)return;await planRefresh();if(PLAN.used<PLAN.limit)hidePaywall()},8000)}
  $('pw').hidden=false}
+
+// Qo'lda to'lov: karta ma'lumotlari + "To'lov qildim" (admin botda tasdiqlaydi)
+async function showPay(o,t){
+ const box=$('pwpay');box.hidden=false;box.replaceChildren();
+ const mk=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+ const code=String(o.order||'').replace(/-/g,'').slice(0,6);
+ box.append(mk('h3',t.name+' tarifi: '+som(t.price_som)+' so\u2018m'));
+ let info=null;try{info=await sbRpc('guringlash_pay_info',{})}catch{}
+ if(info&&info.card){
+  box.append(mk('p','Quyidagi kartaga aniq shu summani o\u2018tkazing:'));
+  const cd=mk('div',null,'cd'),sp=mk('span',info.card),cp=mk('button','Nusxa','pbtn');cp.type='button';cp.style.cssText='width:auto;padding:6px 12px;margin:0';
+  cp.onclick=()=>{try{navigator.clipboard.writeText(String(info.card).replace(/\s/g,''));cp.textContent='\u2713'}catch{}};
+  cd.append(sp,cp);box.append(cd);
+  if(info.holder)box.append(mk('p','Karta egasi: '+info.holder));
+  box.append(mk('p','Izohga buyurtma kodini yozing: #'+code));
+  const go=mk('button','To\u2018lov qildim','pbtn');go.type='button';
+  go.onclick=async()=>{go.disabled=true;go.textContent='\u2026';
+   try{const r=await (await fetch(SB_URL+'/functions/v1/tg-bot?claim='+encodeURIComponent(o.order),{method:'POST',headers:{Authorization:'Bearer '+await acToken(),apikey:SB_KEY}})).json();
+    if(r.error)throw new Error(r.error==='closed'?'Buyurtma yopilgan':'So\u2018rov yuborilmadi');
+    go.remove();box.append(mk('p','So\u2018rov yuborildi. To\u2018lov tekshirilgach (odatda 15 daqiqa ichida) tarif o\u2018zi yoqiladi, ilova ochiladi.','pwnote ok'));
+    let n=0;if(window.__payT)clearInterval(window.__payT);
+    window.__payT=setInterval(async()=>{if(++n>180){clearInterval(window.__payT);return}try{await planRefresh();if(PLAN.plan&&PLAN.plan!=='free'&&PLAN.plan!=='guest'){clearInterval(window.__payT);hidePaywall()}}catch{}},10000)}
+   catch(e){go.disabled=false;go.textContent='To\u2018lov qildim';box.append(mk('p','Xato: '+e.message,'pwnote'))}};
+  box.append(go);
+ }else{
+  box.append(mk('p','To\u2018lov ma\u2019lumotlari tez orada qo\u2018shiladi. Birozdan keyin qayta urinib ko\u2018ring yoki Telegram botga yozing.'));
+ }
+ box.scrollIntoView({block:'nearest'});
+}
 window.__paywall=showPaywall;
 (()=>{
  $('pwx').onclick=()=>{if(!pwFrozen)hidePaywall()};
