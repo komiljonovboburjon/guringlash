@@ -1194,6 +1194,6 @@ window.__paywall=showPaywall;
    const j=await (await fetch(SB_URL+'/functions/v1/tg-bot?setup=1')).json();
    if(!j||!j.bot)throw new Error('bot');
    let ru={extra:100,days:3,goal:10,goal_days:7};try{ru=await sbRpc('guringlash_ref_rules',{})||ru}catch{}
-   const lk='https://t.me/'+j.bot+'?start=ref';n.innerHTML='Botda <b>Start</b> bosing, u sizga taklif havolasini yuboradi. Do\u2018stingiz ilovaga birinchi marta kirsa, ikkalangizga '+ru.days+' kun kuniga +'+ru.extra+' kredit. '+ru.goal+' ta do\u2018st qo\u2018shsangiz, '+ru.goal_days+' kun Start tarifi sovg\u2018a.';
+   const lk='https://t.me/'+j.bot+'?start=ref';n.innerHTML='Botda <b>Start</b> bosing, u sizga taklif havolasini yuboradi. Do\u2018stingiz ilovaga birinchi marta kirsa, sizga '+ru.days+' kun kuniga +'+ru.extra+' kredit. '+ru.goal+' ta do\u2018st qo\u2018shsangiz, '+ru.goal_days+' kun Start tarifi sovg\u2018a.';
    window.open(lk,'_blank')}catch{n.textContent='Bot hozir ishlamayapti. Keyinroq urinib ko\u2018ring.'}}})();
 </script></body></html>
