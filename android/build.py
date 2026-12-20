@@ -30,8 +30,8 @@ async function speko(path,headers,body){
  catch{throw Error("Internet aloqasi yo'q. Qayta urinib ko'ring")}
  const d=new Uint8Array(await r.arrayBuffer());
  if(r.ok)return new Response(d,{headers:{'content-type':r.headers.get('content-type')||''}});
- let m='';try{m=JSON.parse(new TextDecoder().decode(d)).message||''}catch{}
- if(r.status===429)throw Error(m||'Bugungi bepul limit tugadi')
+ let m='',j={};try{j=JSON.parse(new TextDecoder().decode(d));m=j.message||''}catch{}
+ if(r.status===429){if(j.error==='quota'&&window.__paywall)window.__paywall(j,true);throw Error(m||'Bugungi limit tugadi')}
  if(r.status===503)throw Error('Server hali sozlanmagan. Keyinroq urinib ko\\'ring')
  throw Error('Speko '+r.status+': '+(m||new TextDecoder().decode(d).slice(0,200)))}
 async function spekoStream(path,headers,body){
@@ -40,8 +40,8 @@ async function spekoStream(path,headers,body){
  let r;try{r=await fetch(SB_URL+'/functions/v1/speko-proxy?path='+encodeURIComponent(path),{method:'POST',headers:{...headers,apikey:SB_KEY,Authorization:'Bearer '+tok,'x-device':DEVID},body:bytes})}
  catch{throw Error("Internet aloqasi yo'q. Qayta urinib ko'ring")}
  if(r.ok)return r;
- const d=new Uint8Array(await r.arrayBuffer());let m='';try{m=JSON.parse(new TextDecoder().decode(d)).message||''}catch{}
- if(r.status===429)throw Error(m||'Bugungi bepul limit tugadi')
+ const d=new Uint8Array(await r.arrayBuffer());let m='',j={};try{j=JSON.parse(new TextDecoder().decode(d));m=j.message||''}catch{}
+ if(r.status===429){if(j.error==='quota'&&window.__paywall)window.__paywall(j,true);throw Error(m||'Bugungi limit tugadi')}
  if(r.status===503)throw Error('Server hali sozlanmagan. Keyinroq urinib ko\\'ring')
  throw Error('Speko '+r.status+': '+(m||new TextDecoder().decode(d).slice(0,200)))}
 '''+logic+'''
@@ -53,9 +53,10 @@ let neuronOff=false;const NEURON_VOICE='sardor',NEURON_LANG={ar:'arb'};
 async function neuronTts({text,lang,target,mood,rate}){
  const mt=MOOD_TTS[mood]||null;let tok=SB_KEY;try{if(AUTH)tok=await acToken()}catch{}
  const r=await fetch(SB_URL+'/functions/v1/neuron-proxy',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+tok,'x-device':DEVID},body:JSON.stringify({text,voice_id:NEURON_VOICE,language:lang==='uz'?'uz':(NEURON_LANG[target]||target),quality:'fast',speed:Math.min(1.6,Math.max(.6,(mt?mt[1]:1)*(Number(rate)||1)))})});
+ if(r.status===429){let j={};try{j=await r.json()}catch{}if(j.error==='quota'&&window.__paywall)window.__paywall(j,true);throw Object.assign(Error('Bugungi limit tugadi'),{quota:true})}
  if(!r.ok){if(r.status===503||r.status===402)neuronOff=true;throw Error('neuron '+r.status)}
  return new Blob([new Uint8Array(await r.arrayBuffer())],{type:'audio/wav'})}
-async function tts(a){if(!neuronOff){try{return await neuronTts(a)}catch{}}return ttsSpeko(a)}
+async function tts(a){if(!neuronOff){try{return await neuronTts(a)}catch(e){if(e&&e.quota)throw e}}return ttsSpeko(a)}
 async function ttsSpeko({text,lang,target,mood,rate}){const mt=MOOD_TTS[mood]||null;const code=lang==='uz'?'uz':(LANGS[target]?target:'ko');const r=await speko('/v1/synthesize',{'Content-Type':'application/json'},JSON.stringify({text,intent:{language:code},model:TTS_MODEL,voice:TTS_VOICES[target]||'coral',instructions:ttsInstr(lang,target,mt),speed:Math.min(1.6,Math.max(.6,(mt?mt[1]:1)*(Number(rate)||1))),constraints:{allowedProviders:{tts:['openai']}}}));
  const type=r.headers.get('content-type')||'audio/mpeg',u=new Uint8Array(await r.arrayBuffer());
  return type.includes('pcm')?pcmToWav16(u,Number(type.match(/rate=(\\d+)/)?.[1]||24000)):new Blob([u],{type})}
