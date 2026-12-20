@@ -23,6 +23,11 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = getSharedPreferences("ustoz", MODE_PRIVATE);
+        // Serverdan yuklangan sahifa: oldingi ishga tushirish tasdiqlanmagan yoki APK yangiroq bo'lsa, o'chiriladi
+        if (prefs.getBoolean("ota_pending", false) || prefs.getInt("ota_ver", 0) <= build()) {
+            new File(getFilesDir(), "ota.html").delete();
+            prefs.edit().putBoolean("ota_pending", false).putInt("ota_ver", 0).apply();
+        }
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -40,6 +45,13 @@ public class MainActivity extends Activity {
                     catch (IOException e) { return null; }
                 }
                 if (!u.equals(HOME)) return null;
+                try {
+                    File ota = new File(getFilesDir(), "ota.html");
+                    if (ota.exists()) {
+                        prefs.edit().putBoolean("ota_pending", true).apply();
+                        return new WebResourceResponse("text/html", "utf-8", new FileInputStream(ota));
+                    }
+                } catch (Exception e) { new File(getFilesDir(), "ota.html").delete(); }
                 try { return new WebResourceResponse("text/html", "utf-8", getAssets().open("index.html")); }
                 catch (IOException e) { return null; }
             }
@@ -66,6 +78,11 @@ public class MainActivity extends Activity {
         web.loadUrl(HOME);
         askMic();
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) askNotif();
+    }
+
+    private int build() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; }
+        catch (Exception e) { return 0; }
     }
 
     private void askNotif() {
@@ -106,6 +123,28 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        @JavascriptInterface public int nativeBuild() { return build(); }
+        // Serverdan kelgan yangi sahifani saqlaydi (keyingi ochilishda ishlatiladi)
+        @JavascriptInterface public boolean saveOta(String ver, String html) {
+            try {
+                if (html == null || html.length() < 100000 || html.length() > 6000000) return false;
+                int v = Integer.parseInt(ver);
+                if (v <= build()) return false;
+                File tmp = new File(getFilesDir(), "ota.tmp"), dst = new File(getFilesDir(), "ota.html");
+                FileOutputStream o = new FileOutputStream(tmp); o.write(html.getBytes("UTF-8")); o.close();
+                if (dst.exists()) dst.delete();
+                if (!tmp.renameTo(dst)) return false;
+                prefs.edit().putInt("ota_ver", v).putBoolean("ota_pending", false).apply();
+                return true;
+            } catch (Exception e) { return false; }
+        }
+        // Yangi sahifa muvaffaqiyatli ochildi
+        @JavascriptInterface public void otaOk() { prefs.edit().putBoolean("ota_pending", false).apply(); }
+        // Yangi APK havolasini brauzerda ochadi (faqat shu loyihaning GitHub fayli)
+        @JavascriptInterface public void openApk(String url) {
+            if (url == null || !url.startsWith("https://raw.githubusercontent.com/komiljonovboburjon/guringlash/")) return;
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) {}
+        }
         @JavascriptInterface public boolean hasKey() { return prefs.getString("key", "").length() > 0; }
         @JavascriptInterface public void setNotify(boolean on) { prefs.edit().putBoolean("notify_on", on).apply(); }
         @JavascriptInterface public boolean getNotify() { return prefs.getBoolean("notify_on", true); }

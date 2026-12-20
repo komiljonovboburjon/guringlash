@@ -69,4 +69,7 @@ async function api(path,opt){const u=new URL(path,'https://x'),json=o=>({json:as
 a=html.index('async function api(path,opt)');b=html.index('const post=(p,b)')
 html=html[:a]+shim+html[b:]
 html=html.replace('<title>Tilustoz</title>','<title>Tilustoz</title>')
+ver=re.search(r'android:versionCode="(\d+)"',open('AndroidManifest.xml').read()).group(1)
+ota=open('ota.js').read().replace('__WEB_VER__',ver)
+html=html.replace('</body>','<script>'+ota+'</script></body>',1)
 open('assets/index.html','w').write(html)
