@@ -435,7 +435,7 @@ body.imm #mw{animation:immexp .5s cubic-bezier(.2,.8,.2,1) both}
 <p class="sgsec">TARIF</p>
 <div class="avsec"><p class="pnote" id="sgplan" style="text-align:left">Tarif: yuklanmoqda…</p><div class="pwbar"><i id="sgplb"></i></div>
 <button class="pbtn" type="button" id="sgtar" style="margin-top:8px">Tariflar</button>
-<button class="pbtn" type="button" id="sgref" style="margin-top:8px">🎁 Do'st taklif qilish (+300 kredit)</button><p class="pnote" id="sgrefn" style="text-align:left"></p></div>
+<button class="pbtn" type="button" id="sgref" style="margin-top:8px">🎁 Do'st taklif qilish</button><p class="pnote" id="sgrefn" style="text-align:left"></p></div>
 <p class="sgsec">PROFIL</p>
 <div class="sgrow"><select id="sgpl" aria-label="Til"></select><button class="pbtn" type="button" id="sgedit">Tahrirlash</button></div>
 <p class="sgsec">AVATAR</p>
@@ -1193,6 +1193,7 @@ window.__paywall=showPaywall;
   try{if(!AUTH){n.textContent='Avval Telegram orqali kiring.';return}
    const j=await (await fetch(SB_URL+'/functions/v1/tg-bot?setup=1')).json();
    if(!j||!j.bot)throw new Error('bot');
-   const lk='https://t.me/'+j.bot+'?start=ref';n.innerHTML='Botda <b>Start</b> bosing, u sizga taklif havolasini yuboradi. Do\u2018stingiz kirsa, ikkalangizga 7 kun kuniga +300 kredit.';
+   let ru={extra:100,days:3,goal:10,goal_days:7};try{ru=await sbRpc('guringlash_ref_rules',{})||ru}catch{}
+   const lk='https://t.me/'+j.bot+'?start=ref';n.innerHTML='Botda <b>Start</b> bosing, u sizga taklif havolasini yuboradi. Do\u2018stingiz ilovaga birinchi marta kirsa, ikkalangizga '+ru.days+' kun kuniga +'+ru.extra+' kredit. '+ru.goal+' ta do\u2018st qo\u2018shsangiz, '+ru.goal_days+' kun Start tarifi sovg\u2018a.';
    window.open(lk,'_blank')}catch{n.textContent='Bot hozir ishlamayapti. Keyinroq urinib ko\u2018ring.'}}})();
 </script></body></html>
