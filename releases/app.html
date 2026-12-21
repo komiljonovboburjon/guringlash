@@ -1475,18 +1475,34 @@ async function showPay(o,t){
  const box=$('pwpay');box.hidden=false;box.replaceChildren();
  const mk=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
  const code=String(o.order||'').replace(/-/g,'').slice(0,6);
- box.append(mk('h3',t.name+' tarifi: '+som(t.price_som)+' so\u2018m'));
+ const amt=Number(o.pay)||t.price_som;
+ box.append(mk('h3',t.name+' tarifi: '+som(amt)+' so\u2018m'));
  let info=null;try{info=await sbRpc('guringlash_pay_info',{})}catch{}
  if(info&&info.card){
-  box.append(mk('p','Quyidagi kartaga aniq shu summani o\u2018tkazing:'));
+  box.append(mk('p','Quyidagi kartaga aynan shu summani o\u2018tkazing. Summa so\u2018mgacha aniq bo\u2018lishi shart: u sizning buyurtmangizni boshqalardan ajratadi.'));
+  box.append(mk('div',som(amt)+' so\u2018m','cd'));
   const cd=mk('div',null,'cd'),sp=mk('span',info.card),cp=mk('button','Nusxa','pbtn');cp.type='button';cp.style.cssText='width:auto;padding:6px 12px;margin:0';
   cp.onclick=()=>{try{navigator.clipboard.writeText(String(info.card).replace(/\s/g,''));cp.textContent='\u2713'}catch{}};
   cd.append(sp,cp);box.append(cd);
   if(info.holder)box.append(mk('p','Karta egasi: '+info.holder));
-  box.append(mk('p','Izohga buyurtma kodini yozing: #'+code));
+  box.append(mk('p','Buyurtma kodi: #'+code+' (izoh yozish imkoni bo\u2018lsa, yozing).'));
+  // Chek rasmi (ixtiyoriy). Android'da faqat 72-versiyadan boshlab fayl tanlash oynasi bor.
+  let shot=null;
+  let canPick=true;try{if(typeof Android!=='undefined'&&Android.nativeBuild&&Android.nativeBuild()<72)canPick=false}catch{}
+  if(canPick){
+   const pk=document.createElement('input');pk.type='file';pk.accept='image/*';pk.hidden=true;
+   const pb=mk('button','Chek rasmini qo\u2018shish (ixtiyoriy)','pbtn');pb.type='button';pb.style.cssText='width:auto;padding:8px 14px;margin:6px 0;background:transparent;color:inherit;border:2px solid currentColor;box-shadow:none';
+   const pn=mk('p','','pwnote');
+   pb.onclick=()=>pk.click();
+   pk.onchange=()=>{const f=pk.files&&pk.files[0];if(!f)return;pn.textContent='Rasm tayyorlanmoqda\u2026';
+    const im=new Image(),u=URL.createObjectURL(f);
+    im.onload=()=>{try{const k=Math.min(1,1100/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);shot=c.toDataURL('image/jpeg',0.72);pn.textContent='\u2713 Rasm qo\u2018shildi ('+Math.round(shot.length*0.75/1024)+' KB)';pn.className='pwnote ok';pb.textContent='Rasmni almashtirish'}catch{shot=null;pn.textContent='Rasmni o\u2018qib bo\u2018lmadi';pn.className='pwnote'}URL.revokeObjectURL(u)};
+    im.onerror=()=>{shot=null;pn.textContent='Rasmni o\u2018qib bo\u2018lmadi';pn.className='pwnote';URL.revokeObjectURL(u)};im.src=u};
+   box.append(pb,pk,pn);
+  }
   const go=mk('button','To\u2018lov qildim','pbtn');go.type='button';
   go.onclick=async()=>{go.disabled=true;go.textContent='\u2026';
-   try{const r=await (await fetch(SB_URL+'/functions/v1/tg-bot?claim='+encodeURIComponent(o.order),{method:'POST',headers:{Authorization:'Bearer '+await acToken(),apikey:SB_KEY}})).json();
+   try{const r=await (await fetch(SB_URL+'/functions/v1/tg-bot?claim='+encodeURIComponent(o.order),{method:'POST',headers:{Authorization:'Bearer '+await acToken(),apikey:SB_KEY,'content-type':'application/json'},body:JSON.stringify(shot?{image:shot}:{})})).json();
     if(r.error)throw new Error(r.error==='closed'?'Buyurtma yopilgan':'So\u2018rov yuborilmadi');
     go.remove();box.append(mk('p','So\u2018rov yuborildi. To\u2018lov tekshirilgach (odatda 15 daqiqa ichida) tarif o\u2018zi yoqiladi, ilova ochiladi.','pwnote ok'));
     let n=0;if(window.__payT)clearInterval(window.__payT);
@@ -1520,7 +1536,7 @@ window.__paywall=showPaywall;
    const lk='https://t.me/'+j.bot+'?start=ref';n.innerHTML='Botda <b>Start</b> bosing, u sizga taklif havolasini yuboradi. Do\u2018stingiz ilovaga birinchi marta kirsa, sizga '+ru.days+' kun kuniga +'+ru.extra+' kredit. '+ru.goal+' ta do\u2018st qo\u2018shsangiz, '+ru.goal_days+' kun Start tarifi sovg\u2018a.';
    window.open(lk,'_blank')}catch{n.textContent='Bot hozir ishlamayapti. Keyinroq urinib ko\u2018ring.'}}})();
 </script><script>// Serverdan yangilanish (OTA): sahifa va APK yangilanishini tekshiradi
-window.WEB_VER=71;
+window.WEB_VER=72;
 (function(){
  if(!window.Android||!Android.nativeBuild)return;
  var BASE='https://raw.githubusercontent.com/komiljonovboburjon/guringlash/main/releases/';

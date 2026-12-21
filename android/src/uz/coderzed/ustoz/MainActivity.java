@@ -20,6 +20,7 @@ import java.util.Iterator;
 public class MainActivity extends Activity {
     private static final String HOME = "https://ustoz.local/";
     static MainActivity cur;
+    private ValueCallback<Uri[]> fileCb;
     private static final String APK_BASE = "https://raw.githubusercontent.com/komiljonovboburjon/guringlash/";
     private WebView web;
     private SharedPreferences prefs;
@@ -71,6 +72,16 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            // Chek rasmini tanlash (tizim fayl tanlagichi, ruxsat shart emas)
+            @Override public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("image/*");
+                try { startActivityForResult(Intent.createChooser(i, "Chek rasmi"), 7731); return true; }
+                catch (Exception e) { fileCb = null; cb.onReceiveValue(null); return false; }
+            }
             @Override public void onPermissionRequest(final PermissionRequest r) {
                 runOnUiThread(new Runnable() { public void run() {
                     if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
@@ -83,6 +94,19 @@ public class MainActivity extends Activity {
         web.loadUrl(HOME);
         askMic();
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) askNotif();
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        if (req == 7731) {
+            if (fileCb != null) {
+                Uri[] r = null;
+                if (res == RESULT_OK && data != null && data.getData() != null) r = new Uri[]{data.getData()};
+                fileCb.onReceiveValue(r);
+                fileCb = null;
+            }
+            return;
+        }
+        super.onActivityResult(req, res, data);
     }
 
     private int build() {
