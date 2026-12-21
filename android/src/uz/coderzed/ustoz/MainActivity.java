@@ -2,6 +2,8 @@ package uz.coderzed.ustoz;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.PendingIntent;
+import android.content.pm.PackageInstaller;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
@@ -17,11 +19,14 @@ import java.util.Iterator;
 
 public class MainActivity extends Activity {
     private static final String HOME = "https://ustoz.local/";
+    static MainActivity cur;
+    private static final String APK_BASE = "https://raw.githubusercontent.com/komiljonovboburjon/guringlash/";
     private WebView web;
     private SharedPreferences prefs;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        cur = this;
         prefs = getSharedPreferences("ustoz", MODE_PRIVATE);
         // Serverdan yuklangan sahifa: oldingi ishga tushirish tasdiqlanmagan yoki APK yangiroq bo'lsa, o'chiriladi
         if (prefs.getBoolean("ota_pending", false) || prefs.getInt("ota_ver", 0) <= build()) {
@@ -113,7 +118,51 @@ public class MainActivity extends Activity {
         });
     }
 
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (cur == this) cur = null; web.destroy(); super.onDestroy(); }
+
+    // Sahifaga JavaScript yuboradi (boshqa oqimlardan ham chaqiriladi)
+    static void js(final String code) {
+        final MainActivity a = cur;
+        if (a == null || a.web == null) return;
+        a.runOnUiThread(new Runnable() { public void run() { if (a.web != null) a.web.evaluateJavascript(code, null); } });
+    }
+
+    // Yangi APK'ni ilovaning o'zi yuklab, tizim o'rnatuvchisiga topshiradi
+    private void doInstall(String url) {
+        try {
+            boolean can = true;
+            try { can = (Boolean) PackageManager.class.getMethod("canRequestPackageInstalls").invoke(getPackageManager()); } catch (Exception e) {}
+            if (!can) {
+                Intent st = new Intent("android.settings.MANAGE_UNKNOWN_APP_SOURCES", Uri.parse("package:" + getPackageName()));
+                st.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(st);
+                js("window.__apkState&&__apkState('perm')");
+                return;
+            }
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(20000); c.setReadTimeout(60000); c.setInstanceFollowRedirects(true);
+            if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
+            long total = c.getContentLength();
+            PackageInstaller pi = getPackageManager().getPackageInstaller();
+            int id = pi.createSession(new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL));
+            PackageInstaller.Session ses = pi.openSession(id);
+            try {
+                OutputStream out = ses.openWrite("guringlash.apk", 0, total > 0 ? total : -1);
+                InputStream in = c.getInputStream();
+                byte[] buf = new byte[16384]; int n; long done = 0; int last = -1;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n); done += n;
+                    if (total > 0) { int pc = (int) (done * 100 / total); if (pc != last) { last = pc; js("window.__apkState&&__apkState('prog'," + pc + ")"); } }
+                }
+                ses.fsync(out); out.close(); in.close();
+                PendingIntent pend = PendingIntent.getBroadcast(this, id, new Intent(this, InstallReceiver.class), 33554432 | PendingIntent.FLAG_UPDATE_CURRENT);
+                ses.commit(pend.getIntentSender());
+            } catch (Exception e) { ses.abandon(); throw e; }
+            finally { ses.close(); }
+        } catch (Exception e) {
+            js("window.__apkState&&__apkState('fail'," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+        }
+    }
 
     private static byte[] readAll(InputStream in) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -144,6 +193,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void openApk(String url) {
             if (url == null || !url.startsWith("https://raw.githubusercontent.com/komiljonovboburjon/guringlash/")) return;
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) {}
+        }
+        // Yangi APK'ni ilova ichida yuklab o'rnatish (faqat shu loyihaning GitHub fayli)
+        @JavascriptInterface public void installApk(final String url) {
+            if (url == null || !url.startsWith(APK_BASE)) return;
+            new Thread(new Runnable() { public void run() { doInstall(url); } }).start();
         }
         @JavascriptInterface public boolean hasKey() { return prefs.getString("key", "").length() > 0; }
         @JavascriptInterface public void setNotify(boolean on) { prefs.edit().putBoolean("notify_on", on).apply(); }
