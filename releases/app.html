@@ -453,6 +453,7 @@ body.imm #mw{animation:immexp .5s cubic-bezier(.2,.8,.2,1) both}
 <p class="sgsec">OVOZ</p>
 <div class="avsec"><label style="display:block">Gapirish tezligi: <b id="spv">1.0×</b>
 <input id="spd" type="range" min="0.7" max="1.4" step="0.05" value="1" style="width:100%;accent-color:#e0391f"></label>
+<label style="display:flex;gap:10px;align-items:center;margin:10px 0"><input id="strm" type="checkbox" style="width:22px;height:22px;accent-color:#e0391f"><span>Oqimli ovoz: tezroq boshlanadi. O'chirilsa, Sardor ovozi ishlaydi.</span></label>
 <div class="sgrow" style="margin:6px 0 10px"><button class="pbtn" type="button" id="sprst">Odatiy (1.0×)</button></div>
 <p class="pnote" style="text-align:left">Sinash uchun tilni bosing: ustoz shu tilda o'zini tanishtiradi (tanlangan tezlikda).</p>
 <div class="tvg" id="tvg"></div></div>
@@ -886,7 +887,12 @@ async function neuronTts({text,lang,target,mood,rate,native}){
  if(r.status===429){let j={};try{j=await r.json()}catch{}if(j.error==='quota'&&window.__paywall)window.__paywall(j,true);throw Object.assign(Error('Bugungi limit tugadi'),{quota:true})}
  if(!r.ok){if(r.status===503||r.status===402)neuronOff=true;else if(r.status>=400&&r.status<500&&r.status!==429)neuronBad.add(nl);throw Error('neuron '+r.status)}
  return new Blob([new Uint8Array(await r.arrayBuffer())],{type:'audio/wav'})}
-async function tts(a){if(!neuronOff){try{return await neuronTts(a)}catch(e){if(e&&e.quota)throw e}}return ttsSpeko(a)}
+const sonioxBad=new Set();
+async function ttsStream({text,lang,target,mood,rate,native}){let code=lang==='uz'?nativeOf(native):(LANGS[target]?target:'ko');if(code==='mx')code='es';if(sonioxBad.has(code))throw Error('skip');
+ const mt=MOOD_TTS[mood]||null,sp=Math.min(1.6,Math.max(.6,(mt?mt[1]:1)*(Number(rate)||1)));
+ try{return {live:await spekoStream('/v1/synthesize',{'Content-Type':'application/json'},JSON.stringify({text,intent:{language:code,optimizeFor:'latency'},voice:'Adrian',...(Math.abs(sp-1)>.01?{speed:sp}:{}),constraints:{allowedProviders:{tts:['soniox:tts-rt-v2']}}}))}}
+ catch(e){if(/^Speko 4/.test(e.message))sonioxBad.add(code);throw e}}
+async function tts(a){if(window.__streamOn&&window.__streamOn()){try{return await ttsStream(a)}catch(e){if(/limit/i.test(e.message))throw e}}if(!neuronOff){try{return await neuronTts(a)}catch(e){if(e&&e.quota)throw e}}return ttsSpeko(a)}
 async function ttsSpeko({text,lang,target,mood,rate,native}){const mt=MOOD_TTS[mood]||null;const NV=nativeOf(native);const code=lang==='uz'?NV:(LANGS[target]?target:'ko');const r=await speko('/v1/synthesize',{'Content-Type':'application/json'},JSON.stringify({text,intent:{language:code},model:TTS_MODEL,voice:TTS_VOICES[target]||'coral',instructions:ttsInstr(lang,target,mt,NV),speed:Math.min(1.6,Math.max(.6,(mt?mt[1]:1)*(Number(rate)||1))),constraints:{allowedProviders:{tts:['openai']}}}));
  const type=r.headers.get('content-type')||'audio/mpeg',u=new Uint8Array(await r.arrayBuffer());
  return type.includes('pcm')?pcmToWav16(u,Number(type.match(/rate=(\d+)/)?.[1]||24000)):new Blob([u],{type})}
@@ -977,23 +983,63 @@ async function chatStream(p,onEv){
  const line=l=>{if(l.trim())onEv(JSON.parse(l))};
  for(;;){const{value,done}=await rd.read();if(done)break;b+=dec.decode(value,{stream:true});let k;while((k=b.indexOf('\n'))>=0){line(b.slice(0,k));b=b.slice(k+1)}}
  line(b)}
+// Oqimli ovoz: audio kelishi bilan bo'lak-bo'lak ijro etiladi (to'liq faylni kutmaydi)
+let stopPcm=null;
+{const pause0=player.pause.bind(player);player.pause=()=>{if(stopPcm)stopPcm();pause0()}}
+function getStream(){try{return localStorage.getItem('g_stream')!=='0'}catch{return true}}
+window.__streamOn=getStream;
+const mkClip=b=>b&&b.live?b:URL.createObjectURL(b);
+function dropClip(c){if(!c)return;if(typeof c==='string')URL.revokeObjectURL(c);else c.live.body.cancel().catch(()=>{})}
+async function playClip(c){
+ if(typeof c!=='string')return playPcm(c.live);
+ player.src=c;await player.play();await new Promise(ok=>{player.onended=player.onpause=ok});URL.revokeObjectURL(c)}
+function wavOf(pcm,rate){const h=new DataView(new ArrayBuffer(44)),w=(o,t)=>{for(let i=0;i<t.length;i++)h.setUint8(o+i,t.charCodeAt(i))};
+ w(0,'RIFF');h.setUint32(4,36+pcm.length,true);w(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,rate,true);h.setUint32(28,rate*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,pcm.length,true);
+ return new Blob([h.buffer,pcm],{type:'audio/wav'})}
+const joinBytes=(a,b)=>{const o=new Uint8Array(a.length+b.length);o.set(a);o.set(b,a.length);return o};
+async function playPcm(res){
+ lipInit();
+ if(aCtx&&aCtx.state!=='running')await Promise.race([aCtx.resume().catch(()=>{}),new Promise(ok=>setTimeout(ok,500))]);
+ const live=!!aCtx&&aCtx.state==='running',type=res.headers.get('content-type')||'',rd=res.body.getReader();
+ let buf=new Uint8Array(0),kind=type.includes('pcm')?'pcm':'',rate=Number((type.match(/rate=(\d+)/)||[])[1])||24000,next=0,stopped=false,left=0,read=false,end;
+ const srcs=new Set(),finished=new Promise(ok=>end=ok),check=()=>{if(read&&!left)end()};
+ const stop=()=>{stopped=true;rd.cancel().catch(()=>{});srcs.forEach(x=>{x.onended=null;try{x.stop()}catch{}});srcs.clear();document.body.classList.remove('talking');end()};
+ stopPcm=stop;
+ const put=min=>{const n=buf.length&~1;if(!n||n<min)return;
+  const v=new DataView(buf.buffer,buf.byteOffset,n),f=new Float32Array(n/2);for(let i=0;i<f.length;i++)f[i]=v.getInt16(i*2,true)/32768;
+  buf=buf.slice(n);const ab=aCtx.createBuffer(1,f.length,rate);ab.getChannelData(0).set(f);
+  const x=aCtx.createBufferSource();x.buffer=ab;x.connect(an||aCtx.destination);
+  next=Math.max(next,aCtx.currentTime+.04);x.start(next);next+=ab.duration;left++;srcs.add(x);x.onended=()=>{srcs.delete(x);left--;check()};
+  document.body.classList.add('talking');if(!lipOn){lipOn=true;requestAnimationFrame(lipLoop)}};
+ try{
+  for(;;){const{value,done}=await rd.read();if(done||stopped)break;buf=joinBytes(buf,value);
+   if(!kind&&buf.length>=12){
+    if(String.fromCharCode(...buf.slice(0,4))!=='RIFF')kind='other';
+    else for(let i=12;i+8<=buf.length;i++)if(String.fromCharCode(...buf.slice(i,i+4))==='data'){rate=new DataView(buf.buffer,buf.byteOffset).getUint32(24,true);buf=buf.slice(i+8);kind='pcm';break}}
+   // birinchi bo'lak 0,15 soniya, keyingilari 0,1 soniyadan yig'ilganda o'ynaladi
+   if(kind==='pcm'&&live)put(Math.round(rate*(next?.2:.3)))}
+  if(!stopped){
+   if(kind==='pcm'&&live){put(2);read=true;check();await finished}
+   else if(buf.length){stopPcm=null;const u=URL.createObjectURL(kind==='pcm'?wavOf(buf,rate):new Blob([buf],{type:type||'audio/mpeg'}));await playClip(u)}}
+ }catch(e){if(!stopped)throw e}
+ finally{if(stopPcm===stop)stopPcm=null;if(!srcs.size)document.body.classList.remove('talking')}}
 function speechQueue(getMood){
  const my=++turn;player.pause();const q={my,items:[],n:0,closed:false,wake:null,count:()=>q.items.length};
- q.push=part=>{if(my!==turn)return;q.items.push(post('/api/tts',{text:part.text,lang:part.lang,target:LANG,native:getNative(),rate:getSpeed(),mood:getMood()}).then(r=>r.blob()).then(b=>URL.createObjectURL(b)).catch(()=>null));q.wake&&q.wake()};
+ q.push=part=>{if(my!==turn)return;q.items.push(post('/api/tts',{text:part.text,lang:part.lang,target:LANG,native:getNative(),rate:getSpeed(),mood:getMood()}).then(r=>r.blob()).then(mkClip).catch(()=>null));q.wake&&q.wake()};
  q.close=()=>{q.closed=true;q.wake&&q.wake()};
  q.run=(async()=>{try{for(;;){
    if(q.n>=q.items.length){if(q.closed)break;await new Promise(ok=>q.wake=ok);q.wake=null;continue}
    const url=await q.items[q.n++];if(!url)continue;
-   if(my!==turn||held){URL.revokeObjectURL(url);return}
-   player.src=url;await player.play();await new Promise(ok=>{player.onended=player.onpause=ok});URL.revokeObjectURL(url)}}
+   if(my!==turn||held){dropClip(url);return}
+   await playClip(url)}}
   catch(e){status('Ovoz chiqmadi: '+e.message)}
   finally{if(my===turn)setTimeout(()=>{if(my===turn&&!document.body.classList.contains('talking'))setMood('neutral')},12000)}})();
  return q}
 async function speak(parts){const my=++turn;player.pause();
  // Barcha bo'laklar bir vaqtda tayyorlanadi, navbat bilan ijro etiladi (kechikish kamayadi)
- const urls=parts.map(p=>post('/api/tts',{text:p.text,lang:p.lang,target:LANG,native:getNative(),rate:getSpeed(),mood:(avSvg()||{dataset:{}}).dataset.mood||'neutral'}).then(r=>r.blob()).then(b=>URL.createObjectURL(b)).catch(()=>null));
- try{for(const u of urls){const url=await u;if(!url)continue;if(my!==turn||held){URL.revokeObjectURL(url);return}
-  player.src=url;await player.play();await new Promise(ok=>{player.onended=player.onpause=ok});URL.revokeObjectURL(url)}}
+ const urls=parts.map(p=>post('/api/tts',{text:p.text,lang:p.lang,target:LANG,native:getNative(),rate:getSpeed(),mood:(avSvg()||{dataset:{}}).dataset.mood||'neutral'}).then(r=>r.blob()).then(mkClip).catch(()=>null));
+ try{for(const u of urls){const url=await u;if(!url)continue;if(my!==turn||held){dropClip(url);return}
+  await playClip(url)}}
  catch(e){status('Ovoz chiqmadi: '+e.message)}
  finally{if(my===turn)setTimeout(()=>{if(my===turn&&!document.body.classList.contains('talking'))setMood('neutral')},12000)}}
 const talk=btns[0];
@@ -1451,6 +1497,7 @@ let TG_BOT='';
 })();
 
 // Gapirish tezligi va til bo'yicha ovoz sinovi (Sozlamalar)
+{const c=document.getElementById('strm');if(c){c.checked=(()=>{try{return localStorage.getItem('g_stream')!=='0'}catch{return true}})();c.onchange=()=>{try{localStorage.setItem('g_stream',c.checked?'1':'0')}catch{}}}}
 function getSpeed(){try{const v=parseFloat(localStorage.getItem('g_speed'));return v>=.6&&v<=1.6?v:1}catch{return 1}}
 (()=>{const sl=$('spd'),vl=$('spv');if(!sl)return;
  const show=v=>{vl.textContent=Number(v).toFixed(2).replace(/0$/,'')+'×'};
@@ -1461,8 +1508,8 @@ function getSpeed(){try{const v=parseFloat(localStorage.getItem('g_speed'));retu
  let aud=null;const box=$('tvg');
  for(const [code,name,text] of T){const b=document.createElement('button');b.type='button';b.className='tvb';b.textContent='▶ '+name;
   b.onclick=async()=>{b.disabled=true;b.textContent='…';$('sgerr').textContent='';
-   try{const r=await post('/api/tts',{text,lang:code==='uz'?'uz':'tg',target:code==='uz'?(LANG||'ko'):code,mood:'neutral',rate:getSpeed()});const bl=await r.blob();const u=URL.createObjectURL(bl);
-    if(aud)aud.pause();aud=new Audio(u);aud.onended=()=>URL.revokeObjectURL(u);await aud.play()}
+   try{const r=await post('/api/tts',{text,lang:code==='uz'?'uz':'tg',target:code==='uz'?(LANG||'ko'):code,mood:'neutral',rate:getSpeed()});const bl=await r.blob();if(aud)aud.pause();player.pause();
+    if(bl.live)await playPcm(bl.live);else{const u=URL.createObjectURL(bl);aud=new Audio(u);aud.onended=()=>URL.revokeObjectURL(u);await aud.play()}}
    catch(e){$('sgerr').textContent='Ovoz chiqmadi: '+e.message}
    finally{b.disabled=false;b.textContent='▶ '+name}};
   box.append(b)}})();
@@ -1577,7 +1624,7 @@ window.__paywall=showPaywall;
 
 (()=>{const sel=$('sgnat');if(!sel)return;sel.value=getNative();sel.onchange=()=>{try{localStorage.setItem('g_native',sel.value)}catch{};renderMenu()}})();
 </script><script>// Serverdan yangilanish (OTA): sahifa va APK yangilanishini tekshiradi
-window.WEB_VER=73;
+window.WEB_VER=74;
 (function(){
  if(!window.Android||!Android.nativeBuild)return;
  var BASE='https://raw.githubusercontent.com/komiljonovboburjon/guringlash/main/releases/';

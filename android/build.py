@@ -57,7 +57,12 @@ async function neuronTts({text,lang,target,mood,rate,native}){
  if(r.status===429){let j={};try{j=await r.json()}catch{}if(j.error==='quota'&&window.__paywall)window.__paywall(j,true);throw Object.assign(Error('Bugungi limit tugadi'),{quota:true})}
  if(!r.ok){if(r.status===503||r.status===402)neuronOff=true;else if(r.status>=400&&r.status<500&&r.status!==429)neuronBad.add(nl);throw Error('neuron '+r.status)}
  return new Blob([new Uint8Array(await r.arrayBuffer())],{type:'audio/wav'})}
-async function tts(a){if(!neuronOff){try{return await neuronTts(a)}catch(e){if(e&&e.quota)throw e}}return ttsSpeko(a)}
+const sonioxBad=new Set();
+async function ttsStream({text,lang,target,mood,rate,native}){let code=lang==='uz'?nativeOf(native):(LANGS[target]?target:'ko');if(code==='mx')code='es';if(sonioxBad.has(code))throw Error('skip');
+ const mt=MOOD_TTS[mood]||null,sp=Math.min(1.6,Math.max(.6,(mt?mt[1]:1)*(Number(rate)||1)));
+ try{return {live:await spekoStream('/v1/synthesize',{'Content-Type':'application/json'},JSON.stringify({text,intent:{language:code,optimizeFor:'latency'},voice:'Adrian',...(Math.abs(sp-1)>.01?{speed:sp}:{}),constraints:{allowedProviders:{tts:['soniox:tts-rt-v2']}}}))}}
+ catch(e){if(/^Speko 4/.test(e.message))sonioxBad.add(code);throw e}}
+async function tts(a){if(window.__streamOn&&window.__streamOn()){try{return await ttsStream(a)}catch(e){if(/limit/i.test(e.message))throw e}}if(!neuronOff){try{return await neuronTts(a)}catch(e){if(e&&e.quota)throw e}}return ttsSpeko(a)}
 async function ttsSpeko({text,lang,target,mood,rate,native}){const mt=MOOD_TTS[mood]||null;const NV=nativeOf(native);const code=lang==='uz'?NV:(LANGS[target]?target:'ko');const r=await speko('/v1/synthesize',{'Content-Type':'application/json'},JSON.stringify({text,intent:{language:code},model:TTS_MODEL,voice:TTS_VOICES[target]||'coral',instructions:ttsInstr(lang,target,mt,NV),speed:Math.min(1.6,Math.max(.6,(mt?mt[1]:1)*(Number(rate)||1))),constraints:{allowedProviders:{tts:['openai']}}}));
  const type=r.headers.get('content-type')||'audio/mpeg',u=new Uint8Array(await r.arrayBuffer());
  return type.includes('pcm')?pcmToWav16(u,Number(type.match(/rate=(\\d+)/)?.[1]||24000)):new Blob([u],{type})}
