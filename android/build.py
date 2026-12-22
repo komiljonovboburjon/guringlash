@@ -17,7 +17,8 @@ shim='''const MOOD_TTS = {
   neutral: ['Speak clearly in a friendly, calm teacher voice.', 1.0],
 };
 const TTS_MODEL='gpt-4o-mini-tts';
-const TTS_VOICES={ja:'shimmer',ko:'nova',zh:'alloy',fr:'ballad',en:'sage',es:'verse',it:'coral',de:'ash',tr:'fable',ru:'echo',ar:'onyx'};
+const TTS_VOICES={ja:'shimmer',ko:'nova',zh:'alloy',fr:'ballad',en:'sage',es:'verse',it:'coral',de:'ash',tr:'fable',ru:'echo',ar:'onyx',uz:'nova',mx:'verse',pt:'coral',fa:'onyx',sw:'fable',af:'ash',hi:'shimmer',vi:'nova',id:'alloy',pl:'echo',uk:'shimmer',nl:'sage',sv:'ballad'};
+const NATIVE={uz:["o'zbek",'Uzbek'],ru:['rus','Russian'],en:['ingliz','English']};const nativeOf=k=>NATIVE[k]?k:'uz';
 const pending={};let seq=0;
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -47,21 +48,21 @@ async function spekoStream(path,headers,body){
 '''+logic+'''
 window.__chatStream=(p,on)=>chatStreamSrv(p,on);
 function pcmToWav16(pcm,rate){const v=new Int16Array(pcm.buffer,0,pcm.length>>1);return toWav(Array.from(v,x=>x/32767),rate)}
-const ACCENT = { ko:'Korean', ja:'Japanese', zh:'Mandarin Chinese', fr:'French', en:'English', es:'Spanish', it:'Italian', de:'German', tr:'Turkish', ru:'Russian', ar:'Arabic' };
-function ttsInstr(lang,target,mt){const L=lang==='uz'?'Uzbek':(ACCENT[target]||'Korean');return 'You are one single character with ONE fixed voice. This line is part of a bilingual reply that alternates between Uzbek and a foreign language: keep exactly the same pitch, timbre, energy, pace and emotional tone as in the other language, so both sound like the same person speaking in the same mood; only the pronunciation of the words follows the language. Pronounce this line as a native '+L+' speaker with natural rhythm and a clear accent, never robotic or flat. '+(mt?mt[0]:'Speak clearly in a friendly, calm teacher voice.')+' Show the emotion strongly in the voice; vary pitch and pace within sentences.';}
-let neuronOff=false;const NEURON_VOICE='sardor',NEURON_LANG={ar:'arb'};
-async function neuronTts({text,lang,target,mood,rate}){
- const mt=MOOD_TTS[mood]||null;let tok=SB_KEY;try{if(AUTH)tok=await acToken()}catch{}
- const r=await fetch(SB_URL+'/functions/v1/neuron-proxy',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+tok,'x-device':DEVID},body:JSON.stringify({text,voice_id:NEURON_VOICE,language:lang==='uz'?'uz':(NEURON_LANG[target]||target),quality:'fast',speed:Math.min(1.6,Math.max(.6,(mt?mt[1]:1)*(Number(rate)||1)))})});
+const ACCENT = { ko:'Korean', ja:'Japanese', zh:'Mandarin Chinese', fr:'French', en:'English', es:'Spanish', it:'Italian', de:'German', tr:'Turkish', ru:'Russian', ar:'Arabic', uz:'Uzbek', mx:'Mexican Spanish', pt:'Portuguese', fa:'Persian', sw:'Swahili', af:'Afrikaans', hi:'Hindi', vi:'Vietnamese', id:'Indonesian', pl:'Polish', uk:'Ukrainian', nl:'Dutch', sv:'Swedish' };
+function ttsInstr(lang,target,mt,native){const L=lang==='uz'?(NATIVE[nativeOf(native)][1]):(ACCENT[target]||'Korean');return 'You are one single character with ONE fixed voice. This line is part of a bilingual reply that alternates between Uzbek and a foreign language: keep exactly the same pitch, timbre, energy, pace and emotional tone as in the other language, so both sound like the same person speaking in the same mood; only the pronunciation of the words follows the language. Pronounce this line as a native '+L+' speaker with natural rhythm and a clear accent, never robotic or flat. '+(mt?mt[0]:'Speak clearly in a friendly, calm teacher voice.')+' Show the emotion strongly in the voice; vary pitch and pace within sentences.';}
+let neuronOff=false;const neuronBad=new Set();const NEURON_VOICE='sardor',NEURON_LANG={ar:'arb'};
+async function neuronTts({text,lang,target,mood,rate,native}){
+ const mt=MOOD_TTS[mood]||null;const nl=lang==='uz'?(nativeOf(native)==='uz'?'uz':null):(NEURON_LANG[target]||target);if(!nl||neuronBad.has(nl))throw Error('skip');let tok=SB_KEY;try{if(AUTH)tok=await acToken()}catch{}
+ const r=await fetch(SB_URL+'/functions/v1/neuron-proxy',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+tok,'x-device':DEVID},body:JSON.stringify({text,voice_id:NEURON_VOICE,language:nl,quality:'fast',speed:Math.min(1.6,Math.max(.6,(mt?mt[1]:1)*(Number(rate)||1)))})});
  if(r.status===429){let j={};try{j=await r.json()}catch{}if(j.error==='quota'&&window.__paywall)window.__paywall(j,true);throw Object.assign(Error('Bugungi limit tugadi'),{quota:true})}
- if(!r.ok){if(r.status===503||r.status===402)neuronOff=true;throw Error('neuron '+r.status)}
+ if(!r.ok){if(r.status===503||r.status===402)neuronOff=true;else if(r.status>=400&&r.status<500&&r.status!==429)neuronBad.add(nl);throw Error('neuron '+r.status)}
  return new Blob([new Uint8Array(await r.arrayBuffer())],{type:'audio/wav'})}
 async function tts(a){if(!neuronOff){try{return await neuronTts(a)}catch(e){if(e&&e.quota)throw e}}return ttsSpeko(a)}
-async function ttsSpeko({text,lang,target,mood,rate}){const mt=MOOD_TTS[mood]||null;const code=lang==='uz'?'uz':(LANGS[target]?target:'ko');const r=await speko('/v1/synthesize',{'Content-Type':'application/json'},JSON.stringify({text,intent:{language:code},model:TTS_MODEL,voice:TTS_VOICES[target]||'coral',instructions:ttsInstr(lang,target,mt),speed:Math.min(1.6,Math.max(.6,(mt?mt[1]:1)*(Number(rate)||1))),constraints:{allowedProviders:{tts:['openai']}}}));
+async function ttsSpeko({text,lang,target,mood,rate,native}){const mt=MOOD_TTS[mood]||null;const NV=nativeOf(native);const code=lang==='uz'?NV:(LANGS[target]?target:'ko');const r=await speko('/v1/synthesize',{'Content-Type':'application/json'},JSON.stringify({text,intent:{language:code},model:TTS_MODEL,voice:TTS_VOICES[target]||'coral',instructions:ttsInstr(lang,target,mt,NV),speed:Math.min(1.6,Math.max(.6,(mt?mt[1]:1)*(Number(rate)||1))),constraints:{allowedProviders:{tts:['openai']}}}));
  const type=r.headers.get('content-type')||'audio/mpeg',u=new Uint8Array(await r.arrayBuffer());
  return type.includes('pcm')?pcmToWav16(u,Number(type.match(/rate=(\\d+)/)?.[1]||24000)):new Blob([u],{type})}
 async function api(path,opt){const u=new URL(path,'https://x'),json=o=>({json:async()=>o});
- if(u.pathname==='/api/transcribe')return json(await listen(new Uint8Array(await opt.body.arrayBuffer()),u.searchParams.get('lang')||'ko'));
+ if(u.pathname==='/api/transcribe')return json(await listen(new Uint8Array(await opt.body.arrayBuffer()),u.searchParams.get('lang')||'ko',u.searchParams.get('native')||'uz'));
  const body=JSON.parse(opt.body);
  if(u.pathname==='/api/chat')return json(await chat(body));
  const a=await tts(body);return {blob:async()=>a}}

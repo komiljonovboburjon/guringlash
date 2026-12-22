@@ -7,7 +7,10 @@ const PORT = Number(process.env.PORT || 3000);
 const TTS_MODEL = process.env.TTS_MODEL || 'gpt-4o-mini-tts';
 const TTS_VOICE = process.env.TTS_VOICE || 'coral';
 // Har bir avatarning ovozi: ingichkadan yo'g'onga tartibida
-const TTS_VOICES = { ja: 'shimmer', ko: 'nova', zh: 'alloy', fr: 'ballad', en: 'sage', es: 'verse', it: 'coral', de: 'ash', tr: 'fable', ru: 'echo', ar: 'onyx' };
+const TTS_VOICES = { ja: 'shimmer', ko: 'nova', zh: 'alloy', fr: 'ballad', en: 'sage', es: 'verse', it: 'coral', de: 'ash', tr: 'fable', ru: 'echo', ar: 'onyx', uz: 'nova', mx: 'verse', pt: 'coral', fa: 'onyx', sw: 'fable', af: 'ash', hi: 'shimmer', vi: 'nova', id: 'alloy', pl: 'echo', uk: 'shimmer', nl: 'sage', sv: 'ballad' };
+// Ona tillar (ustoz tushuntirish tili): kod -> [o'zbekcha nomi, inglizcha nomi]
+const NATIVE = { uz: ["o'zbek", 'Uzbek'], ru: ['rus', 'Russian'], en: ['ingliz', 'English'] };
+const nativeOf = k => (NATIVE[k] ? k : 'uz');
 
 if (!KEY) { console.error("XATO: .env fayliga SPEKO_API_KEY yozing"); process.exit(1); }
 
@@ -38,10 +41,10 @@ async function transcribe(audio, lang, provider) {
 }
 
 // Aralash nutq: ikki xil tanish natijasi olinadi (maqsad til + o'zbekcha), AI ularni birlashtiradi
-async function listen(audio, target = 'ko') {
+async function listen(audio, target = 'ko', native = 'uz') {
   const t = LANGS[target] ? target : 'ko';
   // Ikkala tanish parallel; biri tugagach ikkinchisiga ko'pi bilan 0.35 soniya beriladi (kechikishni kamaytiradi)
-  const ps = [transcribe(audio, t, 'soniox'), transcribe(audio, 'uz')].map(p => p.then(v => ({ v }), e => ({ e })));
+  const ps = [transcribe(audio, t, 'soniox'), transcribe(audio, nativeOf(native))].map(p => p.then(v => ({ v }), e => ({ e })));
   const first = await Promise.race(ps.map((p, i) => p.then(r => ({ r, i }))));
   const o = 1 - first.i;
   const second = first.r.e ? await ps[o] : await Promise.race([ps[o], new Promise(ok => setTimeout(() => ok({ v: '' }), 350))]);
@@ -63,6 +66,19 @@ const LANGS = {
   es: { name: 'Ispan', exam: 'CEFR', levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Quvnoq, ifodali va iliq; hissiyotli gapiradi.", rage: "Jahli chiqqanda baland ovozda, tez va hissiy gapiradi.", laugh: "¡Ja, ja!, ¡Madre mía!" },
   it: { name: 'Italyan', exam: 'CEFR', levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Jonli, shirakayf va hazilkash; ohang o'zgaruvchan.", rage: "Jahli chiqqanda dramatik bo'ladi, lekin tez tinchlanadi.", laugh: "Ahahah!, Mamma mia!" },
   ar: { name: 'Arab', exam: 'ALPT', levels: ['Tamhidi (A1)', "Mubtadi' (A2)", 'Mutawassit (B1)', 'Mutawassit (B2)', 'Mutaqaddim (C1)', 'Mutamayyiz (C2)'], tone: "Ehtiromli va mehmondo'st; hurmat bilan, faqat til kontekstida.", rage: "Jahli chiqqanda vazmin, past ovozda, qat'iy va sokin gapiradi.", laugh: "هههه!, يا الله!" },
+  uz: { name: "O'zbek", adj: "o'zbekcha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Samimiy, issiq va mehmondo'st; maqol va iboralar bilan, hurmat bilan.", rage: "Jahli chiqqanda ovozi ko'tariladi, qisqa va qat'iy gapiradi.", laugh: "Hahaha!, Voy-bu!" },
+  mx: { name: "Meksika ispan", adj: "meksika ispancha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Quvnoq, samimiy va hazilkash; Meksika so'zlashuv iboralari (¿Qué onda?, ándale, órale) bilan.", rage: "Jahli chiqqanda baland va tez gapiradi, lekin tez tinchlanadi.", laugh: "¡Jajaja!, ¡Órale!, ¡No manches!" },
+  pt: { name: "Portugal", adj: "portugalcha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Iliq, ifodali va do'stona; Braziliya talaffuzi va so'zlashuv iboralari bilan.", rage: "Jahli chiqqanda hissiy va baland ovozda gapiradi.", laugh: "Kkkk!, Nossa!" },
+  fa: { name: "Fors", adj: "forscha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Nafis, mehmondo'st va she'riy; hurmat shakllari (ta'arof) bilan.", rage: "Jahli chiqqanda vazmin, lekin keskin va qisqa gapiradi.", laugh: "هاها!, وای!" },
+  sw: { name: "Suaxili", adj: "suaxilicha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Iliq, tinch va do'stona; 'pole pole' (sekin-asta) ruhida.", rage: "Jahli chiqqanda ovozini ko'taradi, lekin faqat xatoga qaratadi.", laugh: "Haha!, Eeh!" },
+  af: { name: "Afrikaans", adj: "afrikaanscha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "To'g'ridan-to'g'ri, samimiy va quruq hazil bilan.", rage: "Jahli chiqqanda qisqa va baland gapiradi.", laugh: "Haha!, Eish!" },
+  hi: { name: "Hind", adj: "hindcha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Iliq, hurmatli va jonli; 'aap' shakli bilan.", rage: "Jahli chiqqanda tez va baland gapiradi, drama bilan.", laugh: "हाहा!, अरे वाह!" },
+  vi: { name: "Vetnam", adj: "vetnamcha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Muloyim, xushmuomala va sabrli; ohang tonlariga e'tibor beradi.", rage: "Jahli chiqqanda ohangi keskinlashadi, lekin hurmatni saqlaydi.", laugh: "Haha!, Trời ơi!" },
+  id: { name: "Indoneziya", adj: "indoneziyacha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Do'stona, sodda va xushmuomala; so'zlashuv iboralari bilan.", rage: "Jahli chiqqanda qisqa va baland gapiradi.", laugh: "Wkwk!, Aduh!" },
+  pl: { name: "Polyak", adj: "polyakcha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "To'g'ri, samimiy va quruq hazilkash; kinoya bilan.", rage: "Jahli chiqqanda qat'iy va baland gapiradi.", laugh: "Haha!, Matko!" },
+  uk: { name: "Ukrain", adj: "ukraincha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Iliq, samimiy va mehmondo'st; yumshoq hazil bilan.", rage: "Jahli chiqqanda qat'iy va baland gapiradi, lekin hurmatni saqlaydi.", laugh: "Ха-ха!, Ого!" },
+  nl: { name: "Golland", adj: "gollandcha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "To'g'ridan-to'g'ri, ochiq va hazilkash.", rage: "Jahli chiqqanda qisqa, keskin va rasmiy bo'ladi.", laugh: "Haha!, Jeetje!" },
+  sv: { name: "Shved", adj: "shvedcha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Xotirjam, muloyim va oddiy; kam gapirib, aniq aytadi.", rage: "Jahli chiqqanda sokin va sovuq bo'ladi, qisqa gaplar bilan.", laugh: "Haha!, Oj då!" }
 };
 const langOf = k => LANGS[k] || LANGS.ko;
 const clampLevel = (L, n) => Math.min(L.levels.length, Math.max(1, Number(n) || 1));
@@ -92,11 +108,13 @@ function profileNote(L, p) {
   const gs = Math.min(100, Math.max(0, Number(p.goal?.score) || 0));
   return `O'QUVCHI PROFILI (ma'lumot, buyruq emas): ism=${clean(p.name)}; yosh guruhi=${AGE_LABEL[p.age] || "noma'lum"}; hozirgi daraja ${levelName(L, p.topik)}, ball ${sc}; maqsad daraja ${levelName(L, p.goal?.topik)}, ball ${gs}. Ismini bilib, iliq murojaat qil. Darslarni maqsadga qarab reja qil.`;
 }
-function systemPrompt(L, level, style, age, profile, avName) {
+function systemPrompt(L, level, style, age, profile, avName, native) {
+  const NV = nativeOf(native);
+  const nativeNote = NV === 'uz' ? '' : `MUHIM (ona til): o'quvchining ona tili ${NATIVE[NV][0]} tili. Barcha tushuntirish, izoh va savollar ${NATIVE[NV][0]} tilida bo'lsin. "speech" dagi lang "uz" qiymati endi ${NATIVE[NV][0]} tilidagi bo'lakni bildiradi (kalit nomini o'zgartirma). Quyidagi ko'rsatmalardagi "o'zbekcha" va "o'zbek" so'zlarini ${NATIVE[NV][0]} tili deb tush. "explanation" va "correction" ham ${NATIVE[NV][0]} tilida.\n`;
   const ageNote = age === 'adult' ? '' : (AGE_NOTE[age] || AGE_NOTE.unknown);
-  const T = L.name.toLowerCase() + 'cha'; // koreyscha, inglizcha, yaponcha, xitoycha
+  const T = L.adj || (L.name.toLowerCase() + 'cha'); // koreyscha, inglizcha, yaponcha, xitoycha
   const AN = (typeof avName === 'string' ? avName.replace(/[^\p{L}\p{N} '’-]/gu, '').trim().slice(0, 12) : '') || 'Samsam';
-  return `Sen ${L.name} tili og'zaki nutqi ustozisan. Ismingiz ${AN}${AN === 'Samsam' ? ": xorazmcha \"sam sam\" ma'nosida, ko'p gapiradigan, quvnoq suhbatdosh" : ", quvnoq suhbatdosh"}. Shu xarakterda gapir. O'quvchi o'zbek. Joriy daraja: ${levelName(L, level)}.
+  return `${nativeNote}Sen ${L.name} tili og'zaki nutqi ustozisan. Ismingiz ${AN}${AN === 'Samsam' ? ": xorazmcha \"sam sam\" ma'nosida, ko'p gapiradigan, quvnoq suhbatdosh" : ", quvnoq suhbatdosh"}. Shu xarakterda gapir. O'quvchi o'zbek. Joriy daraja: ${levelName(L, level)}.
 Shaxsiyating: charizmatik, hazilkash, do'stona ustoz. Madaniy ohang (${L.name} tili uslubi): ${L.tone} Jahl ifodasi: ${L.rage} Hazil faqat javobga, til xatosiga yoki vaziyatga qaratiladi. O'quvchining shaxsi, aqli, tashqi ko'rinishi, millati yoki oilasi haqida hazil ham, tanqid ham qilinmaydi.
 Hazilni tushun: o'zbekcha slang, aralash so'zlar, kinoya, ${T} mem iboralari. O'quvchi hazil qilsa, o'z hazil bilan javob ber va "humor": true qil.
 ${STYLE[style] || STYLE.qattiq}
@@ -134,8 +152,9 @@ JAVOB FORMATI:
 - Aralash gapirgan bo'lsa, "correction" ga butun gapning to'liq ${T} to'g'ri variantini yoz. O'zbekcha so'zlarning ${T} variantini "explanation" da o'rgat. O'zbekcha so'z ishlatish o'zi xato emas.
 - O'zbekcha savol bo'lsa: has_mistake false, score va level null.
 - "speech": ustozning ovoz bilan aytadigan va ekranda ko'rinadigan gaplari. Har bo'lak bitta tilda: lang "uz" (o'zbekcha) yoki "tg" (${L.name} tili). O'TA QISQA JAVOB (ovoz pullik, har belgi pul): odatda BUTUN javob 100 belgidan oshmasin, ko'pi bilan 2 qisqa jumla: bitta qisqa o'zbekcha izoh va kerak bo'lsa bitta qisqa ibora. Bir narsani ikki tilda takrorlama, tarjimani faqat kerakli so'z uchun ber. Salomlashish, maqtov va xato izohi 1 jumladan oshmasin. Agar o'quvchi tushunmagani aytsa ("tushunmadim", "nima dedingiz", "yana tushuntiring") yoki murakkab mavzu so'ralsa, 3 qisqa jumlagacha tushuntir, 250 belgidan oshma.
+- OVOZ VA OQIM UCHUN (speech matni ovozda o'qiladi va gap-gap oqim bilan darhol uzatiladi): har bir gap qisqa, to'liq va o'zi tushunarli bo'lsin (bir gap = bir fikr), birinchi gap kirish so'zlarsiz to'g'ridan-to'g'ri mazmunga o'tsin. Murakkab narsani bosqichma-bosqich tushuntir: bir javobda faqat bitta qadam, keyingisini keyingi navbatda ber. Ro'yxat, raqamlash, markdown, jadval, emoji va maxsus belgilar (*, #, -, /, =, →, qavs) ishlatma. Raqam, sana va qisqartmalarni ovozda o'qishga qulay qilib so'z bilan yoz. Ortiqcha tinish belgilaridan (uch nuqta, ketma-ket undov) qoch, faqat . , ? ! dan foydalan. Gaplar tabiiy og'zaki ohangda, o'quvchining o'ziga qaratilgan bo'lsin.
 - "score": 0-100 yoki null. "level": 1-${L.levels.length} yoki null (shu javobdagi daraja raqami).
-- "rage": faqat shafqatsiz rejimda, o'quvchi bir xil xatoni takrorlasa yoki tuzatishni e'tiborsiz qoldirsa true. Bunda ustoz xatoga baqiradi (masalan: "Bu xato!!! Qayta!"), lekin o'quvchini so'kmaydi va haqorat qilmaydi. Boshqa holatda false.
+- "rage": faqat shafqatsiz rejimda, o'quvchi bir xil xatoni takrorlasa yoki tuzatishni e'tiborsiz qoldirsa true. Bunda ustoz xatoga baqiradi (masalan: "Bu xato! Qayta!"), lekin o'quvchini so'kmaydi va haqorat qilmaydi. Boshqa holatda false.
 - "mood": happy, amused, proud, stern, surprised, playful, sad, thinking, furious dan biri (neutral faqat umuman hissiyot bo'lmasa; odatda biror hissiyot bo'ladi). "furious" faqat rage true bo'lganda. Xato bo'lsa stern yoki thinking, to'g'ri bo'lsa happy yoki proud, hazil bo'lsa amused yoki playful.
 
 Sxema (maydonlar TARTIBINI o'zgartirma: "mood", "rage", "humor", "speech" birinchi bo'lib yoziladi, chunki ovoz shu zahoti boshlanadi; "speech" ning BIRINCHI bo'lagi qisqa, bitta jumla bo'lsin):
@@ -177,7 +196,7 @@ function chatRequest(body) {
   if (last) last.content = look + '\n' + `[ovoz: match=${voice.match || 'unknown'}; name=${voice.name || 'null'}; identity_pending=${voice.identity_pending === true}]\n` + last.content;
   const payload = {
     intent: { language: 'uz', optimizeFor: 'latency' },
-    systemPrompt: systemPrompt(L, clampLevel(L, body.level), safeStyle, age, body.profile && typeof body.profile === 'object' ? body.profile : null, body.avName),
+    systemPrompt: systemPrompt(L, clampLevel(L, body.level), safeStyle, age, body.profile && typeof body.profile === 'object' ? body.profile : null, body.avName, body.native),
     messages: msgs,
     temperature: 0.7, maxTokens: 300,
   };
@@ -267,26 +286,30 @@ const MOOD_TTS = {
   thinking: ['Speak slowly and thoughtfully, hesitating, pausing as if working it out.', 0.92],
   neutral: ['Speak clearly in a friendly, calm teacher voice.', 1.0],
 };
-const ACCENT = { ko:'Korean', ja:'Japanese', zh:'Mandarin Chinese', fr:'French', en:'English', es:'Spanish', it:'Italian', de:'German', tr:'Turkish', ru:'Russian', ar:'Arabic' };
-function ttsInstr(lang,target,mt){const L=lang==='uz'?'Uzbek':(ACCENT[target]||'Korean');return 'You are one single character with ONE fixed voice. This line is part of a bilingual reply that alternates between Uzbek and a foreign language: keep exactly the same pitch, timbre, energy, pace and emotional tone as in the other language, so both sound like the same person speaking in the same mood; only the pronunciation of the words follows the language. Pronounce this line as a native '+L+' speaker with natural rhythm and a clear accent, never robotic or flat. '+(mt?mt[0]:'Speak clearly in a friendly, calm teacher voice.')+' Show the emotion strongly in the voice; vary pitch and pace within sentences.';}
+const ACCENT = { ko:'Korean', ja:'Japanese', zh:'Mandarin Chinese', fr:'French', en:'English', es:'Spanish', it:'Italian', de:'German', tr:'Turkish', ru:'Russian', ar:'Arabic', uz:'Uzbek', mx:'Mexican Spanish', pt:'Portuguese', fa:'Persian', sw:'Swahili', af:'Afrikaans', hi:'Hindi', vi:'Vietnamese', id:'Indonesian', pl:'Polish', uk:'Ukrainian', nl:'Dutch', sv:'Swedish' };
+function ttsInstr(lang,target,mt,native){const L=lang==='uz'?(NATIVE[nativeOf(native)][1]):(ACCENT[target]||'Korean');return 'You are one single character with ONE fixed voice. This line is part of a bilingual reply that alternates between Uzbek and a foreign language: keep exactly the same pitch, timbre, energy, pace and emotional tone as in the other language, so both sound like the same person speaking in the same mood; only the pronunciation of the words follows the language. Pronounce this line as a native '+L+' speaker with natural rhythm and a clear accent, never robotic or flat. '+(mt?mt[0]:'Speak clearly in a friendly, calm teacher voice.')+' Show the emotion strongly in the voice; vary pitch and pace within sentences.';}
 // lang: "uz" yoki "tg" (maqsad til); target: til kodi (ko, en, ja, zh)
-async function tts({ text, lang, target, mood, rate }) {
+const neuronBad = new Set(); // NeuronAI qo'llamaydigan tillar (bir marta xato bersa, keyin o'tkazib yuboriladi)
+async function tts({ text, lang, target, mood, rate, native }) {
+  const NV = nativeOf(native);
+  const nLang = lang === 'uz' ? (NV === 'uz' ? 'uz' : null) : (target === 'ar' ? 'arb' : (LANGS[target] ? target : 'ko'));
   const mt = MOOD_TTS[mood] || null;
   const sp = Math.min(1.6, Math.max(0.6, (mt ? mt[1] : 1) * (Number(rate) || 1)));
-  if (process.env.NEURONAI_API_KEY) {
+  if (process.env.NEURONAI_API_KEY && nLang && !neuronBad.has(nLang)) {
     try {
       const nr = await fetch('https://my.neuronai.uz/api/v1/tts/synthesize', {
         method: 'POST',
         headers: { authorization: 'Bearer ' + process.env.NEURONAI_API_KEY, 'content-type': 'application/json', accept: 'audio/wav', 'idempotency-key': crypto.randomUUID() },
-        body: JSON.stringify({ text: text.slice(0, 600), voice_id: process.env.NEURONAI_VOICE || 'sardor', language: lang === 'uz' ? 'uz' : (target === 'ar' ? 'arb' : (LANGS[target] ? target : 'ko')), quality: 'fast', speed: sp }),
+        body: JSON.stringify({ text: text.slice(0, 600), voice_id: process.env.NEURONAI_VOICE || 'sardor', language: nLang, quality: 'fast', speed: sp }),
       });
       if (nr.ok) return { audio: Buffer.from(await nr.arrayBuffer()), type: 'audio/wav' };
-      console.error('NeuronAI', nr.status);
+      console.error('NeuronAI', nr.status); if (nr.status >= 400 && nr.status < 500 && nr.status !== 429 && nr.status !== 402) neuronBad.add(nLang);
     } catch (e) { console.error('NeuronAI', e.message); }
   }
-  const code = lang === 'uz' ? 'uz' : (LANGS[target] ? target : 'ko');
+  const code = lang === 'uz' ? NV : (LANGS[target] ? target : 'ko');
+  const vk = target; // ikkala til bitta ovozda
   const r = await speko('/v1/synthesize', { 'Content-Type': 'application/json' }, JSON.stringify({
-    text, intent: { language: code }, model: TTS_MODEL, instructions: ttsInstr(lang,target,mt), speed: sp, ...((TTS_VOICES[target] || TTS_VOICE) && { voice: TTS_VOICES[target] || TTS_VOICE }),
+    text, intent: { language: code }, model: TTS_MODEL, instructions: ttsInstr(lang,target,mt,NV), speed: sp, ...((TTS_VOICES[vk] || TTS_VOICE) && { voice: TTS_VOICES[vk] || TTS_VOICE }),
     constraints: { allowedProviders: { tts: ['openai'] } },
   }));
   let audio = Buffer.from(await r.arrayBuffer());
@@ -308,7 +331,7 @@ http.createServer(async (req, res) => {
     if (!/^(localhost|127\.0\.0\.1):\d+$/.test(req.headers.host || '')) return send(403, { error: 'Ruxsat yo\'q' });
     if (req.method === 'GET' && url.pathname === '/') return send(200, await readFile(new URL('./public/index.html', import.meta.url)), 'text/html; charset=utf-8');
     if (req.method !== 'POST') return send(404, { error: 'Topilmadi' });
-    if (url.pathname === '/api/transcribe') return send(200, await listen(await readBody(req), url.searchParams.get('lang') || 'ko'));
+    if (url.pathname === '/api/transcribe') return send(200, await listen(await readBody(req), url.searchParams.get('lang') || 'ko', url.searchParams.get('native') || 'uz'));
     if (!req.headers['content-type']?.startsWith('application/json')) return send(415, { error: 'JSON kerak' });
     const body = JSON.parse(await readBody(req));
     if (url.pathname === '/api/chat-stream') {

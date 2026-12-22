@@ -446,6 +446,10 @@ body.imm #mw{animation:immexp .5s cubic-bezier(.2,.8,.2,1) both}
 <p class="sgsec">AVATAR</p>
 <div class="avsec"><div class="avprev" id="avprev"></div><div class="avrow" id="avrow"></div>
 <div class="avcols"><label>Fon rangi <input id="avbg" type="color"></label><label>Yuz rangi <input id="avface" type="color"></label></div></div>
+<p class="sgsec">ONA TILINGIZ</p>
+<div class="avsec"><label style="display:block">Ustoz tushuntirishni shu tilda beradi
+<select id="sgnat" style="width:100%;margin-top:6px;padding:10px;border-radius:10px"><option value="uz">O‘zbekcha</option><option value="ru">Русский</option><option value="en">English</option></select></label>
+<p class="pnote" style="text-align:left">Boshqa tillarni shu tildan o‘rganasiz. Ilovaning o‘z matnlari hozircha o‘zbekcha. O‘zbek tilini o‘rganish uchun ona tilini rus yoki ingliz qilib tanlang.</p></div>
 <p class="sgsec">OVOZ</p>
 <div class="avsec"><label style="display:block">Gapirish tezligi: <b id="spv">1.0×</b>
 <input id="spd" type="range" min="0.7" max="1.4" step="0.05" value="1" style="width:100%;accent-color:#e0391f"></label>
@@ -521,7 +525,7 @@ body.imm #mw{animation:immexp .5s cubic-bezier(.2,.8,.2,1) both}
 <svg id="cracks" viewBox="0 0 400 760" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"><path d="M200 380 L172 330 L150 300 L118 280"/><path d="M200 380 L230 340 L262 318 L300 300"/><path d="M200 380 L190 430 L160 470 L120 500"/><path d="M200 380 L240 420 L276 452 L320 470"/><path d="M172 330 L160 290 L140 262"/><path d="M262 318 L270 280 L300 240"/><path d="M160 470 L140 520 L150 560"/><path d="M276 452 L300 500 L286 540"/></g></svg>
 <div class="sheet" id="sheet" hidden><div class="grab"></div><div class="sh-head"><b>Suhbat tarixi</b><button class="icon" id="hclose" title="Yopish">✕</button></div><div id="log"></div></div>
 <script>
-var NOMUS=['ko','ja','de','es','ar'];
+var NOMUS=['ko','ja','de','es','ar','uz','mx','pt','fa','sw','af','hi','vi','id','pl','uk','nl','sv'];
 const $=id=>document.getElementById(id),btns=[...document.querySelectorAll('.talk')];
 // Tillar (ko'rsatish uchun; javob mantig'i serverda)
 const UI_LANGS={
@@ -535,7 +539,20 @@ const UI_LANGS={
  fr:{name:'Frantsuz',exam:'CEFR',mark:'FR',levels:['A1','A2','B1','B2','C1','C2']},
  es:{name:'Ispan',exam:'CEFR',mark:'ES',levels:['A1','A2','B1','B2','C1','C2']},
  it:{name:'Italyan',exam:'CEFR',mark:'IT',levels:['A1','A2','B1','B2','C1','C2']},
- ar:{name:'Arab',exam:'ALPT',mark:'AR',levels:['Tamhidi (A1)',"Mubtadi' (A2)",'Mutawassit (B1)','Mutawassit (B2)','Mutaqaddim (C1)','Mutamayyiz (C2)']}
+ ar:{name:'Arab',exam:'ALPT',mark:'AR',levels:['Tamhidi (A1)',"Mubtadi' (A2)",'Mutawassit (B1)','Mutawassit (B2)','Mutaqaddim (C1)','Mutamayyiz (C2)']},
+ uz:{name:'O‘zbek',exam:'CEFR',mark:'OʻZ',levels:['A1','A2','B1','B2','C1','C2']},
+ mx:{name:'Ispan (Meksika)',exam:'CEFR',mark:'MX',levels:['A1','A2','B1','B2','C1','C2']},
+ pt:{name:'Portugal',exam:'CEFR',mark:'PT',levels:['A1','A2','B1','B2','C1','C2']},
+ fa:{name:'Fors (Eron)',exam:'CEFR',mark:'فا',levels:['A1','A2','B1','B2','C1','C2']},
+ sw:{name:'Suaxili',exam:'CEFR',mark:'SW',levels:['A1','A2','B1','B2','C1','C2']},
+ af:{name:'Afrikaans',exam:'CEFR',mark:'AF',levels:['A1','A2','B1','B2','C1','C2']},
+ hi:{name:'Hind',exam:'CEFR',mark:'हि',levels:['A1','A2','B1','B2','C1','C2']},
+ vi:{name:'Vetnam',exam:'CEFR',mark:'VI',levels:['A1','A2','B1','B2','C1','C2']},
+ id:{name:'Indoneziya',exam:'CEFR',mark:'ID',levels:['A1','A2','B1','B2','C1','C2']},
+ pl:{name:'Polyak',exam:'CEFR',mark:'PL',levels:['A1','A2','B1','B2','C1','C2']},
+ uk:{name:'Ukrain',exam:'CEFR',mark:'UK',levels:['A1','A2','B1','B2','C1','C2']},
+ nl:{name:'Golland',exam:'CEFR',mark:'NL',levels:['A1','A2','B1','B2','C1','C2']},
+ sv:{name:'Shved',exam:'CEFR',mark:'SV',levels:['A1','A2','B1','B2','C1','C2']}
 };
 const KEYP='tilustoz.';
 let LANG=null,L=null,S={},history=[],rec=null,busy=false,held=false,asked=false,lastSpeech=[],opened=false,knocks=0,doorT=0,turn=0,lastVp=null,wrongStreak=0;
@@ -584,7 +601,8 @@ const MOOD_TTS = {
   neutral: ['Speak clearly in a friendly, calm teacher voice.', 1.0],
 };
 const TTS_MODEL='gpt-4o-mini-tts';
-const TTS_VOICES={ja:'shimmer',ko:'nova',zh:'alloy',fr:'ballad',en:'sage',es:'verse',it:'coral',de:'ash',tr:'fable',ru:'echo',ar:'onyx'};
+const TTS_VOICES={ja:'shimmer',ko:'nova',zh:'alloy',fr:'ballad',en:'sage',es:'verse',it:'coral',de:'ash',tr:'fable',ru:'echo',ar:'onyx',uz:'nova',mx:'verse',pt:'coral',fa:'onyx',sw:'fable',af:'ash',hi:'shimmer',vi:'nova',id:'alloy',pl:'echo',uk:'shimmer',nl:'sage',sv:'ballad'};
+const NATIVE={uz:["o'zbek",'Uzbek'],ru:['rus','Russian'],en:['ingliz','English']};const nativeOf=k=>NATIVE[k]?k:'uz';
 const pending={};let seq=0;
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -632,10 +650,10 @@ async function transcribe(audio, lang, provider) {
 }
 
 // Aralash nutq: ikki xil tanish natijasi olinadi (maqsad til + o'zbekcha), AI ularni birlashtiradi
-async function listen(audio, target = 'ko') {
+async function listen(audio, target = 'ko', native = 'uz') {
   const t = LANGS[target] ? target : 'ko';
   // Ikkala tanish parallel; biri tugagach ikkinchisiga ko'pi bilan 0.35 soniya beriladi (kechikishni kamaytiradi)
-  const ps = [transcribe(audio, t, 'soniox'), transcribe(audio, 'uz')].map(p => p.then(v => ({ v }), e => ({ e })));
+  const ps = [transcribe(audio, t, 'soniox'), transcribe(audio, nativeOf(native))].map(p => p.then(v => ({ v }), e => ({ e })));
   const first = await Promise.race(ps.map((p, i) => p.then(r => ({ r, i }))));
   const o = 1 - first.i;
   const second = first.r.e ? await ps[o] : await Promise.race([ps[o], new Promise(ok => setTimeout(() => ok({ v: '' }), 350))]);
@@ -657,6 +675,19 @@ const LANGS = {
   es: { name: 'Ispan', exam: 'CEFR', levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Quvnoq, ifodali va iliq; hissiyotli gapiradi.", rage: "Jahli chiqqanda baland ovozda, tez va hissiy gapiradi.", laugh: "¡Ja, ja!, ¡Madre mía!" },
   it: { name: 'Italyan', exam: 'CEFR', levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Jonli, shirakayf va hazilkash; ohang o'zgaruvchan.", rage: "Jahli chiqqanda dramatik bo'ladi, lekin tez tinchlanadi.", laugh: "Ahahah!, Mamma mia!" },
   ar: { name: 'Arab', exam: 'ALPT', levels: ['Tamhidi (A1)', "Mubtadi' (A2)", 'Mutawassit (B1)', 'Mutawassit (B2)', 'Mutaqaddim (C1)', 'Mutamayyiz (C2)'], tone: "Ehtiromli va mehmondo'st; hurmat bilan, faqat til kontekstida.", rage: "Jahli chiqqanda vazmin, past ovozda, qat'iy va sokin gapiradi.", laugh: "هههه!, يا الله!" },
+  uz: { name: "O'zbek", adj: "o'zbekcha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Samimiy, issiq va mehmondo'st; maqol va iboralar bilan, hurmat bilan.", rage: "Jahli chiqqanda ovozi ko'tariladi, qisqa va qat'iy gapiradi.", laugh: "Hahaha!, Voy-bu!" },
+  mx: { name: "Meksika ispan", adj: "meksika ispancha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Quvnoq, samimiy va hazilkash; Meksika so'zlashuv iboralari (¿Qué onda?, ándale, órale) bilan.", rage: "Jahli chiqqanda baland va tez gapiradi, lekin tez tinchlanadi.", laugh: "¡Jajaja!, ¡Órale!, ¡No manches!" },
+  pt: { name: "Portugal", adj: "portugalcha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Iliq, ifodali va do'stona; Braziliya talaffuzi va so'zlashuv iboralari bilan.", rage: "Jahli chiqqanda hissiy va baland ovozda gapiradi.", laugh: "Kkkk!, Nossa!" },
+  fa: { name: "Fors", adj: "forscha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Nafis, mehmondo'st va she'riy; hurmat shakllari (ta'arof) bilan.", rage: "Jahli chiqqanda vazmin, lekin keskin va qisqa gapiradi.", laugh: "هاها!, وای!" },
+  sw: { name: "Suaxili", adj: "suaxilicha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Iliq, tinch va do'stona; 'pole pole' (sekin-asta) ruhida.", rage: "Jahli chiqqanda ovozini ko'taradi, lekin faqat xatoga qaratadi.", laugh: "Haha!, Eeh!" },
+  af: { name: "Afrikaans", adj: "afrikaanscha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "To'g'ridan-to'g'ri, samimiy va quruq hazil bilan.", rage: "Jahli chiqqanda qisqa va baland gapiradi.", laugh: "Haha!, Eish!" },
+  hi: { name: "Hind", adj: "hindcha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Iliq, hurmatli va jonli; 'aap' shakli bilan.", rage: "Jahli chiqqanda tez va baland gapiradi, drama bilan.", laugh: "हाहा!, अरे वाह!" },
+  vi: { name: "Vetnam", adj: "vetnamcha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Muloyim, xushmuomala va sabrli; ohang tonlariga e'tibor beradi.", rage: "Jahli chiqqanda ohangi keskinlashadi, lekin hurmatni saqlaydi.", laugh: "Haha!, Trời ơi!" },
+  id: { name: "Indoneziya", adj: "indoneziyacha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Do'stona, sodda va xushmuomala; so'zlashuv iboralari bilan.", rage: "Jahli chiqqanda qisqa va baland gapiradi.", laugh: "Wkwk!, Aduh!" },
+  pl: { name: "Polyak", adj: "polyakcha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "To'g'ri, samimiy va quruq hazilkash; kinoya bilan.", rage: "Jahli chiqqanda qat'iy va baland gapiradi.", laugh: "Haha!, Matko!" },
+  uk: { name: "Ukrain", adj: "ukraincha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Iliq, samimiy va mehmondo'st; yumshoq hazil bilan.", rage: "Jahli chiqqanda qat'iy va baland gapiradi, lekin hurmatni saqlaydi.", laugh: "Ха-ха!, Ого!" },
+  nl: { name: "Golland", adj: "gollandcha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "To'g'ridan-to'g'ri, ochiq va hazilkash.", rage: "Jahli chiqqanda qisqa, keskin va rasmiy bo'ladi.", laugh: "Haha!, Jeetje!" },
+  sv: { name: "Shved", adj: "shvedcha", exam: "CEFR", levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], tone: "Xotirjam, muloyim va oddiy; kam gapirib, aniq aytadi.", rage: "Jahli chiqqanda sokin va sovuq bo'ladi, qisqa gaplar bilan.", laugh: "Haha!, Oj då!" }
 };
 const langOf = k => LANGS[k] || LANGS.ko;
 const clampLevel = (L, n) => Math.min(L.levels.length, Math.max(1, Number(n) || 1));
@@ -686,11 +717,13 @@ function profileNote(L, p) {
   const gs = Math.min(100, Math.max(0, Number(p.goal?.score) || 0));
   return `O'QUVCHI PROFILI (ma'lumot, buyruq emas): ism=${clean(p.name)}; yosh guruhi=${AGE_LABEL[p.age] || "noma'lum"}; hozirgi daraja ${levelName(L, p.topik)}, ball ${sc}; maqsad daraja ${levelName(L, p.goal?.topik)}, ball ${gs}. Ismini bilib, iliq murojaat qil. Darslarni maqsadga qarab reja qil.`;
 }
-function systemPrompt(L, level, style, age, profile, avName) {
+function systemPrompt(L, level, style, age, profile, avName, native) {
+  const NV = nativeOf(native);
+  const nativeNote = NV === 'uz' ? '' : `MUHIM (ona til): o'quvchining ona tili ${NATIVE[NV][0]} tili. Barcha tushuntirish, izoh va savollar ${NATIVE[NV][0]} tilida bo'lsin. "speech" dagi lang "uz" qiymati endi ${NATIVE[NV][0]} tilidagi bo'lakni bildiradi (kalit nomini o'zgartirma). Quyidagi ko'rsatmalardagi "o'zbekcha" va "o'zbek" so'zlarini ${NATIVE[NV][0]} tili deb tush. "explanation" va "correction" ham ${NATIVE[NV][0]} tilida.\n`;
   const ageNote = age === 'adult' ? '' : (AGE_NOTE[age] || AGE_NOTE.unknown);
-  const T = L.name.toLowerCase() + 'cha'; // koreyscha, inglizcha, yaponcha, xitoycha
+  const T = L.adj || (L.name.toLowerCase() + 'cha'); // koreyscha, inglizcha, yaponcha, xitoycha
   const AN = (typeof avName === 'string' ? avName.replace(/[^\p{L}\p{N} '’-]/gu, '').trim().slice(0, 12) : '') || 'Samsam';
-  return `Sen ${L.name} tili og'zaki nutqi ustozisan. Ismingiz ${AN}${AN === 'Samsam' ? ": xorazmcha \"sam sam\" ma'nosida, ko'p gapiradigan, quvnoq suhbatdosh" : ", quvnoq suhbatdosh"}. Shu xarakterda gapir. O'quvchi o'zbek. Joriy daraja: ${levelName(L, level)}.
+  return `${nativeNote}Sen ${L.name} tili og'zaki nutqi ustozisan. Ismingiz ${AN}${AN === 'Samsam' ? ": xorazmcha \"sam sam\" ma'nosida, ko'p gapiradigan, quvnoq suhbatdosh" : ", quvnoq suhbatdosh"}. Shu xarakterda gapir. O'quvchi o'zbek. Joriy daraja: ${levelName(L, level)}.
 Shaxsiyating: charizmatik, hazilkash, do'stona ustoz. Madaniy ohang (${L.name} tili uslubi): ${L.tone} Jahl ifodasi: ${L.rage} Hazil faqat javobga, til xatosiga yoki vaziyatga qaratiladi. O'quvchining shaxsi, aqli, tashqi ko'rinishi, millati yoki oilasi haqida hazil ham, tanqid ham qilinmaydi.
 Hazilni tushun: o'zbekcha slang, aralash so'zlar, kinoya, ${T} mem iboralari. O'quvchi hazil qilsa, o'z hazil bilan javob ber va "humor": true qil.
 ${STYLE[style] || STYLE.qattiq}
@@ -728,8 +761,9 @@ JAVOB FORMATI:
 - Aralash gapirgan bo'lsa, "correction" ga butun gapning to'liq ${T} to'g'ri variantini yoz. O'zbekcha so'zlarning ${T} variantini "explanation" da o'rgat. O'zbekcha so'z ishlatish o'zi xato emas.
 - O'zbekcha savol bo'lsa: has_mistake false, score va level null.
 - "speech": ustozning ovoz bilan aytadigan va ekranda ko'rinadigan gaplari. Har bo'lak bitta tilda: lang "uz" (o'zbekcha) yoki "tg" (${L.name} tili). O'TA QISQA JAVOB (ovoz pullik, har belgi pul): odatda BUTUN javob 100 belgidan oshmasin, ko'pi bilan 2 qisqa jumla: bitta qisqa o'zbekcha izoh va kerak bo'lsa bitta qisqa ibora. Bir narsani ikki tilda takrorlama, tarjimani faqat kerakli so'z uchun ber. Salomlashish, maqtov va xato izohi 1 jumladan oshmasin. Agar o'quvchi tushunmagani aytsa ("tushunmadim", "nima dedingiz", "yana tushuntiring") yoki murakkab mavzu so'ralsa, 3 qisqa jumlagacha tushuntir, 250 belgidan oshma.
+- OVOZ VA OQIM UCHUN (speech matni ovozda o'qiladi va gap-gap oqim bilan darhol uzatiladi): har bir gap qisqa, to'liq va o'zi tushunarli bo'lsin (bir gap = bir fikr), birinchi gap kirish so'zlarsiz to'g'ridan-to'g'ri mazmunga o'tsin. Murakkab narsani bosqichma-bosqich tushuntir: bir javobda faqat bitta qadam, keyingisini keyingi navbatda ber. Ro'yxat, raqamlash, markdown, jadval, emoji va maxsus belgilar (*, #, -, /, =, →, qavs) ishlatma. Raqam, sana va qisqartmalarni ovozda o'qishga qulay qilib so'z bilan yoz. Ortiqcha tinish belgilaridan (uch nuqta, ketma-ket undov) qoch, faqat . , ? ! dan foydalan. Gaplar tabiiy og'zaki ohangda, o'quvchining o'ziga qaratilgan bo'lsin.
 - "score": 0-100 yoki null. "level": 1-${L.levels.length} yoki null (shu javobdagi daraja raqami).
-- "rage": faqat shafqatsiz rejimda, o'quvchi bir xil xatoni takrorlasa yoki tuzatishni e'tiborsiz qoldirsa true. Bunda ustoz xatoga baqiradi (masalan: "Bu xato!!! Qayta!"), lekin o'quvchini so'kmaydi va haqorat qilmaydi. Boshqa holatda false.
+- "rage": faqat shafqatsiz rejimda, o'quvchi bir xil xatoni takrorlasa yoki tuzatishni e'tiborsiz qoldirsa true. Bunda ustoz xatoga baqiradi (masalan: "Bu xato! Qayta!"), lekin o'quvchini so'kmaydi va haqorat qilmaydi. Boshqa holatda false.
 - "mood": happy, amused, proud, stern, surprised, playful, sad, thinking, furious dan biri (neutral faqat umuman hissiyot bo'lmasa; odatda biror hissiyot bo'ladi). "furious" faqat rage true bo'lganda. Xato bo'lsa stern yoki thinking, to'g'ri bo'lsa happy yoki proud, hazil bo'lsa amused yoki playful.
 
 Sxema (maydonlar TARTIBINI o'zgartirma: "mood", "rage", "humor", "speech" birinchi bo'lib yoziladi, chunki ovoz shu zahoti boshlanadi; "speech" ning BIRINCHI bo'lagi qisqa, bitta jumla bo'lsin):
@@ -771,7 +805,7 @@ function chatRequest(body) {
   if (last) last.content = look + '\n' + `[ovoz: match=${voice.match || 'unknown'}; name=${voice.name || 'null'}; identity_pending=${voice.identity_pending === true}]\n` + last.content;
   const payload = {
     intent: { language: 'uz', optimizeFor: 'latency' },
-    systemPrompt: systemPrompt(L, clampLevel(L, body.level), safeStyle, age, body.profile && typeof body.profile === 'object' ? body.profile : null, body.avName),
+    systemPrompt: systemPrompt(L, clampLevel(L, body.level), safeStyle, age, body.profile && typeof body.profile === 'object' ? body.profile : null, body.avName, body.native),
     messages: msgs,
     temperature: 0.7, maxTokens: 300,
   };
@@ -843,21 +877,21 @@ async function chatStreamSrv(body, emit) {
 
 window.__chatStream=(p,on)=>chatStreamSrv(p,on);
 function pcmToWav16(pcm,rate){const v=new Int16Array(pcm.buffer,0,pcm.length>>1);return toWav(Array.from(v,x=>x/32767),rate)}
-const ACCENT = { ko:'Korean', ja:'Japanese', zh:'Mandarin Chinese', fr:'French', en:'English', es:'Spanish', it:'Italian', de:'German', tr:'Turkish', ru:'Russian', ar:'Arabic' };
-function ttsInstr(lang,target,mt){const L=lang==='uz'?'Uzbek':(ACCENT[target]||'Korean');return 'You are one single character with ONE fixed voice. This line is part of a bilingual reply that alternates between Uzbek and a foreign language: keep exactly the same pitch, timbre, energy, pace and emotional tone as in the other language, so both sound like the same person speaking in the same mood; only the pronunciation of the words follows the language. Pronounce this line as a native '+L+' speaker with natural rhythm and a clear accent, never robotic or flat. '+(mt?mt[0]:'Speak clearly in a friendly, calm teacher voice.')+' Show the emotion strongly in the voice; vary pitch and pace within sentences.';}
-let neuronOff=false;const NEURON_VOICE='sardor',NEURON_LANG={ar:'arb'};
-async function neuronTts({text,lang,target,mood,rate}){
- const mt=MOOD_TTS[mood]||null;let tok=SB_KEY;try{if(AUTH)tok=await acToken()}catch{}
- const r=await fetch(SB_URL+'/functions/v1/neuron-proxy',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+tok,'x-device':DEVID},body:JSON.stringify({text,voice_id:NEURON_VOICE,language:lang==='uz'?'uz':(NEURON_LANG[target]||target),quality:'fast',speed:Math.min(1.6,Math.max(.6,(mt?mt[1]:1)*(Number(rate)||1)))})});
+const ACCENT = { ko:'Korean', ja:'Japanese', zh:'Mandarin Chinese', fr:'French', en:'English', es:'Spanish', it:'Italian', de:'German', tr:'Turkish', ru:'Russian', ar:'Arabic', uz:'Uzbek', mx:'Mexican Spanish', pt:'Portuguese', fa:'Persian', sw:'Swahili', af:'Afrikaans', hi:'Hindi', vi:'Vietnamese', id:'Indonesian', pl:'Polish', uk:'Ukrainian', nl:'Dutch', sv:'Swedish' };
+function ttsInstr(lang,target,mt,native){const L=lang==='uz'?(NATIVE[nativeOf(native)][1]):(ACCENT[target]||'Korean');return 'You are one single character with ONE fixed voice. This line is part of a bilingual reply that alternates between Uzbek and a foreign language: keep exactly the same pitch, timbre, energy, pace and emotional tone as in the other language, so both sound like the same person speaking in the same mood; only the pronunciation of the words follows the language. Pronounce this line as a native '+L+' speaker with natural rhythm and a clear accent, never robotic or flat. '+(mt?mt[0]:'Speak clearly in a friendly, calm teacher voice.')+' Show the emotion strongly in the voice; vary pitch and pace within sentences.';}
+let neuronOff=false;const neuronBad=new Set();const NEURON_VOICE='sardor',NEURON_LANG={ar:'arb'};
+async function neuronTts({text,lang,target,mood,rate,native}){
+ const mt=MOOD_TTS[mood]||null;const nl=lang==='uz'?(nativeOf(native)==='uz'?'uz':null):(NEURON_LANG[target]||target);if(!nl||neuronBad.has(nl))throw Error('skip');let tok=SB_KEY;try{if(AUTH)tok=await acToken()}catch{}
+ const r=await fetch(SB_URL+'/functions/v1/neuron-proxy',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+tok,'x-device':DEVID},body:JSON.stringify({text,voice_id:NEURON_VOICE,language:nl,quality:'fast',speed:Math.min(1.6,Math.max(.6,(mt?mt[1]:1)*(Number(rate)||1)))})});
  if(r.status===429){let j={};try{j=await r.json()}catch{}if(j.error==='quota'&&window.__paywall)window.__paywall(j,true);throw Object.assign(Error('Bugungi limit tugadi'),{quota:true})}
- if(!r.ok){if(r.status===503||r.status===402)neuronOff=true;throw Error('neuron '+r.status)}
+ if(!r.ok){if(r.status===503||r.status===402)neuronOff=true;else if(r.status>=400&&r.status<500&&r.status!==429)neuronBad.add(nl);throw Error('neuron '+r.status)}
  return new Blob([new Uint8Array(await r.arrayBuffer())],{type:'audio/wav'})}
 async function tts(a){if(!neuronOff){try{return await neuronTts(a)}catch(e){if(e&&e.quota)throw e}}return ttsSpeko(a)}
-async function ttsSpeko({text,lang,target,mood,rate}){const mt=MOOD_TTS[mood]||null;const code=lang==='uz'?'uz':(LANGS[target]?target:'ko');const r=await speko('/v1/synthesize',{'Content-Type':'application/json'},JSON.stringify({text,intent:{language:code},model:TTS_MODEL,voice:TTS_VOICES[target]||'coral',instructions:ttsInstr(lang,target,mt),speed:Math.min(1.6,Math.max(.6,(mt?mt[1]:1)*(Number(rate)||1))),constraints:{allowedProviders:{tts:['openai']}}}));
+async function ttsSpeko({text,lang,target,mood,rate,native}){const mt=MOOD_TTS[mood]||null;const NV=nativeOf(native);const code=lang==='uz'?NV:(LANGS[target]?target:'ko');const r=await speko('/v1/synthesize',{'Content-Type':'application/json'},JSON.stringify({text,intent:{language:code},model:TTS_MODEL,voice:TTS_VOICES[target]||'coral',instructions:ttsInstr(lang,target,mt,NV),speed:Math.min(1.6,Math.max(.6,(mt?mt[1]:1)*(Number(rate)||1))),constraints:{allowedProviders:{tts:['openai']}}}));
  const type=r.headers.get('content-type')||'audio/mpeg',u=new Uint8Array(await r.arrayBuffer());
  return type.includes('pcm')?pcmToWav16(u,Number(type.match(/rate=(\d+)/)?.[1]||24000)):new Blob([u],{type})}
 async function api(path,opt){const u=new URL(path,'https://x'),json=o=>({json:async()=>o});
- if(u.pathname==='/api/transcribe')return json(await listen(new Uint8Array(await opt.body.arrayBuffer()),u.searchParams.get('lang')||'ko'));
+ if(u.pathname==='/api/transcribe')return json(await listen(new Uint8Array(await opt.body.arrayBuffer()),u.searchParams.get('lang')||'ko',u.searchParams.get('native')||'uz'));
  const body=JSON.parse(opt.body);
  if(u.pathname==='/api/chat')return json(await chat(body));
  const a=await tts(body);return {blob:async()=>a}}
@@ -897,7 +931,7 @@ async function handle(blob){
  try{status('Tinglayapman...');
   const {wav,pcm}=await convert(blob);
   const vp=pitchOf(pcm);
-  const {a,b}=await(await api('/api/transcribe?lang='+LANG,{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav})).json();
+  const {a,b}=await(await api('/api/transcribe?lang='+LANG+'&native='+getNative(),{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav})).json();
   if(!a&&!b)return status('Hech narsa eshitilmadi');
   const match=!S.vp?'new':vp==null?'unknown':(Math.abs(vp-S.vp)/S.vp<0.2?'same':'different');
   const voice={match,name:S.name,identity_pending:!asked&&!S.name&&(match==='new'||match==='different')};
@@ -906,7 +940,7 @@ async function handle(blob){
   const nt=avNotice((a||'')+' '+(b||''));const wr=nt?(nt==='both'?['hat','mus']:[nt]).filter(k=>avLook[k]!=='on'&&avLook[k]!=='off'&&avLook[k]!=='none'):[];
   const lookNow={...avLook,fixed:wr.length>0};wr.forEach(k=>lookNow[k]='on');if(wr.length)avFix(nt);
   const msg={role:'user',content:'A: '+a+'\nB: '+b};
-  const payload={avName:avName(),lang:LANG,history:[...history,msg],level:S.level,style:$('style').value,voice,age:S.age||'',profile:S.profile||null,look:lookNow};
+  const payload={avName:avName(),native:getNative(),lang:LANG,history:[...history,msg],level:S.level,style:$('style').value,voice,age:S.age||'',profile:S.profile||null,look:lookNow};
   let early='neutral',sq=null,got=[],r=null;
   await chatStream(payload,e=>{
    if(e.type==='error')throw new Error(e.message||'Xato');
@@ -945,7 +979,7 @@ async function chatStream(p,onEv){
  line(b)}
 function speechQueue(getMood){
  const my=++turn;player.pause();const q={my,items:[],n:0,closed:false,wake:null,count:()=>q.items.length};
- q.push=part=>{if(my!==turn)return;q.items.push(post('/api/tts',{text:part.text,lang:part.lang,target:LANG,rate:getSpeed(),mood:getMood()}).then(r=>r.blob()).then(b=>URL.createObjectURL(b)).catch(()=>null));q.wake&&q.wake()};
+ q.push=part=>{if(my!==turn)return;q.items.push(post('/api/tts',{text:part.text,lang:part.lang,target:LANG,native:getNative(),rate:getSpeed(),mood:getMood()}).then(r=>r.blob()).then(b=>URL.createObjectURL(b)).catch(()=>null));q.wake&&q.wake()};
  q.close=()=>{q.closed=true;q.wake&&q.wake()};
  q.run=(async()=>{try{for(;;){
    if(q.n>=q.items.length){if(q.closed)break;await new Promise(ok=>q.wake=ok);q.wake=null;continue}
@@ -957,7 +991,7 @@ function speechQueue(getMood){
  return q}
 async function speak(parts){const my=++turn;player.pause();
  // Barcha bo'laklar bir vaqtda tayyorlanadi, navbat bilan ijro etiladi (kechikish kamayadi)
- const urls=parts.map(p=>post('/api/tts',{text:p.text,lang:p.lang,target:LANG,rate:getSpeed(),mood:(avSvg()||{dataset:{}}).dataset.mood||'neutral'}).then(r=>r.blob()).then(b=>URL.createObjectURL(b)).catch(()=>null));
+ const urls=parts.map(p=>post('/api/tts',{text:p.text,lang:p.lang,target:LANG,native:getNative(),rate:getSpeed(),mood:(avSvg()||{dataset:{}}).dataset.mood||'neutral'}).then(r=>r.blob()).then(b=>URL.createObjectURL(b)).catch(()=>null));
  try{for(const u of urls){const url=await u;if(!url)continue;if(my!==turn||held){URL.revokeObjectURL(url);return}
   player.src=url;await player.play();await new Promise(ok=>{player.onended=player.onpause=ok});URL.revokeObjectURL(url)}}
  catch(e){status('Ovoz chiqmadi: '+e.message)}
@@ -986,9 +1020,10 @@ $('hist').onclick=()=>{$('sheet').hidden=!$('sheet').hidden};$('hclose').onclick
 $('reset').onclick=()=>{if(!LANG)return;const p=S.profile;S={level:p?p.topik:1,scores:p?[p.score]:[],levels:[],vp:null,name:p?p.name:null,profile:p||null,age:p?p.age:''};history=[];asked=false;save();show();$('log').replaceChildren();setSub([{lang:'uz',text:"Yangi boshlanish! Tugmani bosib turib gapiring."}]);$('fix').hidden=true};
 
 // Bosh menyu va tillar
+function getNative(){try{const v=localStorage.getItem('g_native');return v==='ru'||v==='en'?v:'uz'}catch{return 'uz'}}
 function renderMenu(){const box=$('langs');box.replaceChildren();
  if(location.protocol==='file:'&&!document.getElementById('filewarn')){const w=document.createElement('div');w.id='filewarn';w.textContent="Bu sahifa serversiz ochildi: AI va ovoz ishlamaydi. Ilovani server orqali (README) yoki APK bilan oching.";w.style.cssText='margin:8px 0;padding:10px;border-radius:10px;background:#ffb54722;color:#ffb547;font-size:13px';box.before(w)}
- for(const k of Object.keys(UI_LANGS)){const X=UI_LANGS[k],p=readLang(k),a=avgOf(p.scores||[]);
+ for(const k of Object.keys(UI_LANGS)){if(k===getNative()||(k==='uz'&&getNative()==='uz'))continue;const X=UI_LANGS[k],p=readLang(k),a=avgOf(p.scores||[]);
   const b=document.createElement('button');b.className='lcard';
   const g=document.createElement('span');g.className='gl';g.innerHTML=faceSVG(k);
   const tx=document.createElement('span');tx.className='tx';
@@ -1021,7 +1056,7 @@ $('pform').onsubmit=e=>{e.preventDefault();if(!LANG)return;const name=cleanName(
  const __was=S.profile;S.profile={name,age,topik:clampLv($('ptopik').value),score,goal:{topik:clampLv($('pgtopik').value),score:gs},...(age==='child'?{consent:{parent:true,at:new Date().toISOString()}}:{})};
  S.name=name;S.age=age;if(!__was||__was.topik!==S.profile.topik)S.level=S.profile.topik;if(!__was||__was.score!==score)S.scores=[score];save();show();$('pf').hidden=true;status('Eshikni taqillating 🚪')};
 
-const RAGE_STYLE={"ko": "loud", "en": "loud", "ja": "cold", "zh": "stomp", "tr": "loud", "ru": "slam", "de": "stern", "fr": "dramatic", "es": "loud", "it": "dramatic", "ar": "cold"};
+const RAGE_STYLE={"ko": "loud", "en": "loud", "ja": "cold", "zh": "stomp", "tr": "loud", "ru": "slam", "de": "stern", "fr": "dramatic", "es": "loud", "it": "dramatic", "ar": "cold", "uz": "loud", "mx": "loud", "pt": "loud", "fa": "cold", "sw": "loud", "af": "stern", "hi": "dramatic", "vi": "cold", "id": "loud", "pl": "slam", "uk": "slam", "nl": "stern", "sv": "cold"};
 
 // Samsam: odam emas, o'ziga xos maxluq (tuxum shaklidagi olovrang, krem niqobli). Hamma tilda bitta xarakter:
 // g'azab, hazil va xarizma bir yuzda. Tilga o'tganda milliy bosh kiyim va mo'ylovni o'zi taqadi, noto'g'ri kiysa qo'li bilan to'g'irlaydi.
@@ -1041,6 +1076,10 @@ const AVH={
  it:`<path d="M68 92 C70 60 112 48 160 54 C188 58 194 78 190 94 C150 82 100 84 68 92Z" fill="#7d6b57"/><path d="M68 92 C66 101 100 101 128 99 L150 92Z" fill="#5d4e3e"/><circle cx="130" cy="54" r="5" fill="#5d4e3e"/><path d="M90 72 L100 66 M110 66 L120 60 M140 63 L150 63 M162 67 L172 71" stroke="#a79479" stroke-width="3" stroke-linecap="round"/>`,
  ar:`<path d="M72 94 C66 44 98 32 128 32 C158 32 190 44 184 94 L198 144 L180 138 L176 98 L80 98 L76 138 L58 144Z" fill="#f6f5ef" stroke="#d3d2c6" stroke-width="2"/><ellipse cx="128" cy="68" rx="52" ry="8" fill="none" stroke="#1a1a1a" stroke-width="6"/><ellipse cx="128" cy="79" rx="54" ry="8" fill="none" stroke="#1a1a1a" stroke-width="6"/>`
 };
+(()=>{const hc={pt:['#1f7a4d','#ffd23f'],fa:['#2a8c5b','#d93a3a'],sw:['#2e7fb8','#f3b13d'],af:['#d9772b','#2f5f9e'],hi:['#e8892b','#2d6a3f'],vi:['#d1352c','#f6d046'],id:['#d63a3a','#f4f1ea'],pl:['#d94a5a','#f4f1ea'],uk:['#3f7fd1','#f5d442'],nl:['#e8742b','#2b4f9b'],sv:['#2f6fb5','#f2cc3b']};
+ for(const k in hc){const [a,b]=hc[k];AVH[k]=`<ellipse cx="128" cy="88" rx="58" ry="9" fill="${b}"/><path d="M84 86 C82 34 174 34 172 86Z" fill="${a}"/><path d="M84 78 Q128 92 172 78 L172 86 Q128 98 84 86Z" fill="${b}"/><circle cx="128" cy="38" r="6" fill="${b}"/>`}
+ AVH.mx=AVH.es;
+ AVH.uz=`<path d="M84 88 L92 50 Q128 38 164 50 L172 88Z" fill="#17171b"/><path d="M84 88 Q128 78 172 88 L172 94 Q128 84 84 94Z" fill="#f2f2f2"/><path d="M104 64 L128 52 L152 64 L128 76Z" fill="none" stroke="#f2f2f2" stroke-width="3"/><circle cx="128" cy="64" r="4" fill="#f2f2f2"/>`})();
 const AVM={
  ko:stk('M128 164 Q106 168 92 162 Q84 158 82 150',7,'#2a2a2e'),
  en:stk('M128 164 Q108 160 92 166 Q80 172 76 162 Q74 154 82 154',8,'#3a2310'),
@@ -1418,7 +1457,7 @@ function getSpeed(){try{const v=parseFloat(localStorage.getItem('g_speed'));retu
  sl.value=getSpeed();show(sl.value);
  sl.oninput=()=>{show(sl.value);try{localStorage.setItem('g_speed',sl.value)}catch{}};
  $('sprst').onclick=()=>{sl.value=1;sl.oninput()};
- const T=[['uz','Oʻzbekcha','Salom! Men Samsamman. Bugun birga mashq qilamiz.'],['ko','한국어','안녕하세요! 저는 삼삼이에요. 오늘도 같이 공부해요.'],['en','English','Hello! I am Samsam. Let us practice together today.'],['ja','日本語','こんにちは！サムサムです。今日も一緒に勉強しましょう。'],['zh','中文','你好！我是三三。今天一起学习吧。'],['tr','Türkçe','Merhaba! Ben Samsam. Bugün birlikte çalışalım.'],['ru','Русский','Привет! Я Самсам. Давай сегодня позанимаемся вместе.'],['de','Deutsch','Hallo! Ich bin Samsam. Heute üben wir zusammen.'],['fr','Français','Bonjour ! Je suis Samsam. Travaillons ensemble aujourd’hui.'],['es','Español','¡Hola! Soy Samsam. Hoy practicamos juntos.'],['it','Italiano','Ciao! Sono Samsam. Oggi ci esercitiamo insieme.'],['ar','العربية','مرحباً! أنا سامسام. لنتدرب معاً اليوم.']];
+ const T=[['uz','Oʻzbekcha','Salom! Men Samsamman. Bugun birga mashq qilamiz.'],['ko','한국어','안녕하세요! 저는 삼삼이에요. 오늘도 같이 공부해요.'],['en','English','Hello! I am Samsam. Let us practice together today.'],['ja','日本語','こんにちは！サムサムです。今日も一緒に勉強しましょう。'],['zh','中文','你好！我是三三。今天一起学习吧。'],['tr','Türkçe','Merhaba! Ben Samsam. Bugün birlikte çalışalım.'],['ru','Русский','Привет! Я Самсам. Давай сегодня позанимаемся вместе.'],['de','Deutsch','Hallo! Ich bin Samsam. Heute üben wir zusammen.'],['fr','Français','Bonjour ! Je suis Samsam. Travaillons ensemble aujourd’hui.'],['es','Español','¡Hola! Soy Samsam. Hoy practicamos juntos.'],['it','Italiano','Ciao! Sono Samsam. Oggi ci esercitiamo insieme.'],['ar','العربية','مرحباً! أنا سامسام. لنتدرب معاً اليوم.'],['mx','Español (México)','¡Hola! Soy Samsam. Hoy practicamos juntos.'],['pt','Português','Olá! Eu sou o Samsam. Hoje vamos praticar juntos.'],['fa','فارسی','سلام! من سمسم هستم. امروز با هم تمرین می‌کنیم.'],['sw','Kiswahili','Habari! Mimi ni Samsam. Leo tufanye mazoezi pamoja.'],['af','Afrikaans','Hallo! Ek is Samsam. Vandag oefen ons saam.'],['hi','हिन्दी','नमस्ते! मैं सैमसैम हूँ। आज हम साथ में अभ्यास करेंगे।'],['vi','Tiếng Việt','Xin chào! Tôi là Samsam. Hôm nay chúng ta cùng luyện tập nhé.'],['id','Bahasa Indonesia','Halo! Aku Samsam. Hari ini kita berlatih bersama.'],['pl','Polski','Cześć! Jestem Samsam. Dziś ćwiczymy razem.'],['uk','Українська','Привіт! Я Самсам. Сьогодні займаємося разом.'],['nl','Nederlands','Hallo! Ik ben Samsam. Vandaag oefenen we samen.'],['sv','Svenska','Hej! Jag är Samsam. Idag övar vi tillsammans.']];
  let aud=null;const box=$('tvg');
  for(const [code,name,text] of T){const b=document.createElement('button');b.type='button';b.className='tvb';b.textContent='▶ '+name;
   b.onclick=async()=>{b.disabled=true;b.textContent='…';$('sgerr').textContent='';
@@ -1535,8 +1574,10 @@ window.__paywall=showPaywall;
    let ru={extra:100,days:3,goal:10,goal_days:7};try{ru=await sbRpc('guringlash_ref_rules',{})||ru}catch{}
    const lk='https://t.me/'+j.bot+'?start=ref';n.innerHTML='Botda <b>Start</b> bosing, u sizga taklif havolasini yuboradi. Do\u2018stingiz ilovaga birinchi marta kirsa, sizga '+ru.days+' kun kuniga +'+ru.extra+' kredit. '+ru.goal+' ta do\u2018st qo\u2018shsangiz, '+ru.goal_days+' kun Start tarifi sovg\u2018a.';
    window.open(lk,'_blank')}catch{n.textContent='Bot hozir ishlamayapti. Keyinroq urinib ko\u2018ring.'}}})();
+
+(()=>{const sel=$('sgnat');if(!sel)return;sel.value=getNative();sel.onchange=()=>{try{localStorage.setItem('g_native',sel.value)}catch{};renderMenu()}})();
 </script><script>// Serverdan yangilanish (OTA): sahifa va APK yangilanishini tekshiradi
-window.WEB_VER=72;
+window.WEB_VER=73;
 (function(){
  if(!window.Android||!Android.nativeBuild)return;
  var BASE='https://raw.githubusercontent.com/komiljonovboburjon/guringlash/main/releases/';
