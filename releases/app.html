@@ -277,7 +277,7 @@ h1{font-weight:900;font-size:20px;color:#3c3c3c}header small{font-style:normal;f
 .box::before,.box::after{display:none}.box span{font-weight:800;color:#6b6b6b}.box select,.box b{font-weight:900;color:#3c3c3c}
 .box.bump{border-color:#ff9600;box-shadow:0 0 0 3px #ffe2b5!important}
 .trk{stroke:#e5e5e5}.val{stroke:#58cc02}
-.mascot-wrap{box-shadow:0 6px 0 #a82612!important;border:3px solid #1b1b1b}
+.mascot-wrap{box-shadow:0 6px 0 #a82612!important;border:3px solid #1b1b1b;transition:background-color .7s,scale .12s,border-radius .2s}
 .who{font-weight:800;color:#6b6b6b}
 .sub .tg{font-weight:900;color:#1f5c00}.sub .uz{color:#3c3c3c;font-weight:700}
 .pill{clip-path:none!important;box-shadow:none!important;background:#fff!important;border:2px solid #e5e5e5!important;border-bottom-width:4px!important;border-radius:14px;color:#3c3c3c;font-weight:800}
@@ -767,7 +767,7 @@ JAVOB FORMATI:
 - "rage": faqat shafqatsiz rejimda, o'quvchi bir xil xatoni takrorlasa yoki tuzatishni e'tiborsiz qoldirsa true. Bunda ustoz xatoga baqiradi (masalan: "Bu xato! Qayta!"), lekin o'quvchini so'kmaydi va haqorat qilmaydi. Boshqa holatda false.
 - "mood": happy, amused, proud, stern, surprised, playful, sad, thinking, furious dan biri (neutral faqat umuman hissiyot bo'lmasa; odatda biror hissiyot bo'ladi). "furious" faqat rage true bo'lganda. Xato bo'lsa stern yoki thinking, to'g'ri bo'lsa happy yoki proud, hazil bo'lsa amused yoki playful.
 
-Sxema (maydonlar TARTIBINI o'zgartirma: "mood", "rage", "humor", "speech" birinchi bo'lib yoziladi, chunki ovoz shu zahoti boshlanadi; "speech" ning BIRINCHI bo'lagi qisqa, bitta jumla bo'lsin):
+Sxema (maydonlar TARTIBINI o'zgartirma: "mood", "rage", "humor", "speech" birinchi bo'lib yoziladi, chunki ovoz shu zahoti boshlanadi; "speech" ning BIRINCHI bo'lagi juda qisqa bo'lsin: bir-uch so'zli munosabat (masalan "Yaxshi!" yoki "Deyarli to'g'ri."), asosiy gap keyingi bo'lakda):
 {"mood":"neutral","rage":false,"humor":false,"speech":[{"lang":"uz","text":"..."}],"heard":"...","has_mistake":false,"correction":"","explanation":"","score":null,"level":null,"name":null,"ask_identity":false}`;
 }
 
@@ -918,7 +918,7 @@ async function start(btn){
  if(!LANG)return;
  if(!S.profile){status("Avval profilni to'ldiring");return}
  if(!opened){status('Avval eshikni taqillating 🚪');return}
- if(busy||held)return;held=true;player.pause();
+ if(busy||held)return;held=true;player.pause();fillAudio.pause();prepFill();
  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});
   if(!held){stream.getTracks().forEach(t=>t.stop());status('Tugmani bosib turing');return}
   const chunks=[],t0=Date.now();rec=new MediaRecorder(stream);rec.ondataavailable=e=>chunks.push(e.data);
@@ -934,7 +934,7 @@ $('mw').onclick=e=>{if(opened){const t=e.target.closest&&e.target.closest('.hat,
 function stop(){held=false;if(rec?.state==='recording')rec.stop()}
 async function handle(blob){
  busy=true;btns.forEach(b=>b.disabled=true);
- try{status('Tinglayapman...');
+ try{status('Tinglayapman...');playFill();
   const {wav,pcm}=await convert(blob);
   const vp=pitchOf(pcm);
   const {a,b}=await(await api('/api/transcribe?lang='+LANG+'&native='+getNative(),{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav})).json();
@@ -1023,6 +1023,17 @@ async function playPcm(res){
    else if(buf.length){stopPcm=null;const u=URL.createObjectURL(kind==='pcm'?wavOf(buf,rate):new Blob([buf],{type:type||'audio/mpeg'}));await playClip(u)}}
  }catch(e){if(!stopped)throw e}
  finally{if(stopPcm===stop)stopPcm=null;if(!srcs.size)document.body.classList.remove('talking')}}
+// Kutish paytidagi qisqa "Hmm": bir marta tayyorlanadi, ustoz ovozida
+const fillAudio=new Audio(),fillers={};
+const fillKey=()=>[LANG,getNative(),window.__streamOn&&window.__streamOn()?1:0].join('|');
+const FILL_WORDS=['Hmm...','Mmm...',"Xo'sh..."];let lastFill='';
+function prepFill(){const key=fillKey();FILL_WORDS.forEach(w=>{const k=key+'|'+w;if(fillers[k]!==undefined)return;fillers[k]=null;
+ post('/api/tts',{text:w,lang:'uz',target:LANG,native:getNative(),rate:getSpeed(),mood:'thinking'}).then(r=>r.blob()).then(async b=>{
+  if(b&&b.live){const type=b.live.headers.get('content-type')||'',u=new Uint8Array(await b.live.arrayBuffer());
+   b=type.includes('pcm')&&String.fromCharCode(...u.slice(0,4))!=='RIFF'?wavOf(u,Number((type.match(/rate=(\d+)/)||[])[1])||24000):new Blob([u],{type:type||'audio/mpeg'})}
+  fillers[k]=URL.createObjectURL(b)}).catch(()=>{delete fillers[k]})})}
+function playFill(){const key=fillKey(),ready=FILL_WORDS.map(w=>fillers[key+'|'+w]).filter(Boolean);if(!ready.length)return;
+ const list=ready.length>1?ready.filter(u=>u!==lastFill):ready;lastFill=list[Math.floor(Math.random()*list.length)];fillAudio.src=lastFill;fillAudio.play().catch(()=>{})}
 function speechQueue(getMood){
  const my=++turn;player.pause();const q={my,items:[],n:0,closed:false,wake:null,count:()=>q.items.length};
  q.push=part=>{if(my!==turn)return;q.items.push(post('/api/tts',{text:part.text,lang:part.lang,target:LANG,native:getNative(),rate:getSpeed(),mood:getMood()}).then(r=>r.blob()).then(mkClip).catch(()=>null));q.wake&&q.wake()};
@@ -1049,13 +1060,34 @@ player.addEventListener('play',()=>document.body.classList.add('talking'));['pau
 // Og'iz harakati: ovoz balandligiga qarab (Web Audio tahlili); tahlil ishlamasa, ritmik ochilib-yopiladi
 let aCtx=null,an=null,lipBuf=null,lipOn=false;
 function lipInit(){try{if(!aCtx){const C=window.AudioContext||window.webkitAudioContext;aCtx=new C();const src=aCtx.createMediaElementSource(player);an=aCtx.createAnalyser();an.fftSize=256;lipBuf=new Uint8Array(an.fftSize);src.connect(an);an.connect(aCtx.destination)}if(aCtx.state==='suspended')aCtx.resume()}catch{an=null}}
+// Gapirganda ustoz shakli o'zgaradi: har kayfiyatda bir necha xil harakat navbatma-navbat
+const SHAPES={ // [eni, bo'yi, tepa yumaloqligi px, past yumaloqligi px]; v = ovoz balandligi 0..1, t = vaqt (ms)
+ wide:(v)=>[1.04+.16*v,.97-.09*v,80,30], tall:(v)=>[.93-.07*v,1.03+.11*v,100,14], pulse:(v)=>[1+.13*v,1+.11*v,100,14],
+ jelly:(v,t)=>{const w=Math.sin(t/80)*(.04+.09*v);return[1+w,1-w,100-w*300,14+Math.abs(w)*200]},
+ square:(v)=>[1.02+.1*v,.96+.06*v,42,30], blob:(v,t)=>[1+.07*v,1+.05*v,85+15*Math.sin(t/170),45+20*Math.sin(t/130)],
+ hop:(v,t)=>{const w=Math.abs(Math.sin(t/160));return[1.1-.16*w,.9+(.1+.1*v)*w,100,14+30*w]},
+ slim:(v,t)=>[.85-.03*v+.015*Math.sin(t/400),1.02+.05*v,100,40], droop:(v,t)=>[1.07+.03*v+.012*Math.sin(t/500),.89+.05*v,60,40],
+ spiky:(v,t)=>{const w=Math.sin(t/28)*.035;return[1.04+.13*v+w,1+.07*v-w,24,8]}};
+const MOOD_SHAPES={neutral:['wide','tall','blob','jelly'],happy:['hop','wide','jelly','blob'],amused:['jelly','hop','wide'],playful:['blob','slim','hop','square'],
+ proud:['pulse','wide','square'],surprised:['tall','pulse','hop'],stern:['square','slim','tall'],sad:['droop','slim'],thinking:['slim','blob','tall'],furious:['spiky','pulse','square','jelly']};
+const calmQ=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+let shp={c:[1,1,100,14],i:0,next:0,mood:''};
+function morph(sv,v){if(!sv)return;
+ const box=sv.parentElement,el=document.body.classList.contains('imm')?sv:box;
+ if(v===null||calmQ.matches){shp={c:[1,1,100,14],i:0,next:0,mood:''};for(const x of [box,sv])x.style.scale=x.style.borderRadius=x.style.transformOrigin='';return}
+ const t=performance.now(),mood=sv.dataset.mood,list=MOOD_SHAPES[mood]||MOOD_SHAPES.neutral;
+ if(mood!==shp.mood){shp.mood=mood;shp.i=0;shp.next=t+900}else if(t>shp.next){shp.i=(shp.i+1)%list.length;shp.next=t+700+Math.random()*600}
+ const to=SHAPES[list[shp.i]](v,t);shp.c=shp.c.map((x,i)=>x+(to[i]-x)*.3);const [x,y,r,q]=shp.c;
+ el.style.transformOrigin='50% 100%';el.style.scale=x.toFixed(3)+' '+y.toFixed(3);
+ if(el===box)box.style.borderRadius=`${r|0}px ${r|0}px ${q|0}px ${q|0}px`}
 function lipLoop(){const sv=document.querySelector('#mw .mascot'),m=sv&&sv.querySelector('.mouthOpen'),vr=(l,y,k)=>{if(sv){sv.style.setProperty('--lv',l);sv.style.setProperty('--ly',y);sv.style.setProperty('--lsy',k)}};
- if(!document.body.classList.contains('talking')){lipOn=false;if(m)m.setAttribute('ry','5');vr('0','0px','1');return}
+ if(!document.body.classList.contains('talking')){lipOn=false;if(m)m.setAttribute('ry','5');vr('0','0px','1');morph(sv,null);return}
  let lv;
  if(an){an.getByteTimeDomainData(lipBuf);let s=0;for(const v of lipBuf){const d=(v-128)/128;s+=d*d}lv=Math.min(1,Math.sqrt(s/lipBuf.length)*5)}
  else lv=.5+.5*Math.abs(Math.sin(performance.now()/110));
  if(m)m.setAttribute('ry',(1.5+lv*9).toFixed(1));
  vr(lv.toFixed(2),(-lv*2.4).toFixed(2)+'px',(1+lv*.09).toFixed(3));
+ morph(sv,lv);
  requestAnimationFrame(lipLoop)}
 player.addEventListener('play',()=>{lipInit();if(!lipOn){lipOn=true;requestAnimationFrame(lipLoop)}});
 // Bo'sh joy faqat ustoz ekranida (matn maydonlarida yozish buzilmasin)
@@ -1624,7 +1656,7 @@ window.__paywall=showPaywall;
 
 (()=>{const sel=$('sgnat');if(!sel)return;sel.value=getNative();sel.onchange=()=>{try{localStorage.setItem('g_native',sel.value)}catch{};renderMenu()}})();
 </script><script>// Serverdan yangilanish (OTA): sahifa va APK yangilanishini tekshiradi
-window.WEB_VER=76;
+window.WEB_VER=77;
 (function(){
  if(!window.Android||!Android.nativeBuild)return;
  var BASE='https://raw.githubusercontent.com/komiljonovboburjon/guringlash/main/releases/';
