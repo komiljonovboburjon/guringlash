@@ -277,7 +277,7 @@ h1{font-weight:900;font-size:20px;color:#3c3c3c}header small{font-style:normal;f
 .box::before,.box::after{display:none}.box span{font-weight:800;color:#6b6b6b}.box select,.box b{font-weight:900;color:#3c3c3c}
 .box.bump{border-color:#ff9600;box-shadow:0 0 0 3px #ffe2b5!important}
 .trk{stroke:#e5e5e5}.val{stroke:#58cc02}
-.mascot-wrap{box-shadow:0 6px 0 #a82612!important;border:3px solid #1b1b1b}
+.mascot-wrap{box-shadow:0 6px 0 #a82612!important;border:3px solid #1b1b1b;transition:background-color .7s,scale .12s,border-radius .2s}
 .who{font-weight:800;color:#6b6b6b}
 .sub .tg{font-weight:900;color:#1f5c00}.sub .uz{color:#3c3c3c;font-weight:700}
 .pill{clip-path:none!important;box-shadow:none!important;background:#fff!important;border:2px solid #e5e5e5!important;border-bottom-width:4px!important;border-radius:14px;color:#3c3c3c;font-weight:800}
@@ -747,13 +747,34 @@ player.addEventListener('play',()=>document.body.classList.add('talking'));['pau
 // Og'iz harakati: ovoz balandligiga qarab (Web Audio tahlili); tahlil ishlamasa, ritmik ochilib-yopiladi
 let aCtx=null,an=null,lipBuf=null,lipOn=false;
 function lipInit(){try{if(!aCtx){const C=window.AudioContext||window.webkitAudioContext;aCtx=new C();const src=aCtx.createMediaElementSource(player);an=aCtx.createAnalyser();an.fftSize=256;lipBuf=new Uint8Array(an.fftSize);src.connect(an);an.connect(aCtx.destination)}if(aCtx.state==='suspended')aCtx.resume()}catch{an=null}}
+// Gapirganda ustoz shakli o'zgaradi: har kayfiyatda bir necha xil harakat navbatma-navbat
+const SHAPES={ // [eni, bo'yi, tepa yumaloqligi px, past yumaloqligi px]; v = ovoz balandligi 0..1, t = vaqt (ms)
+ wide:(v)=>[1.04+.16*v,.97-.09*v,80,30], tall:(v)=>[.93-.07*v,1.03+.11*v,100,14], pulse:(v)=>[1+.13*v,1+.11*v,100,14],
+ jelly:(v,t)=>{const w=Math.sin(t/80)*(.04+.09*v);return[1+w,1-w,100-w*300,14+Math.abs(w)*200]},
+ square:(v)=>[1.02+.1*v,.96+.06*v,42,30], blob:(v,t)=>[1+.07*v,1+.05*v,85+15*Math.sin(t/170),45+20*Math.sin(t/130)],
+ hop:(v,t)=>{const w=Math.abs(Math.sin(t/160));return[1.1-.16*w,.9+(.1+.1*v)*w,100,14+30*w]},
+ slim:(v,t)=>[.85-.03*v+.015*Math.sin(t/400),1.02+.05*v,100,40], droop:(v,t)=>[1.07+.03*v+.012*Math.sin(t/500),.89+.05*v,60,40],
+ spiky:(v,t)=>{const w=Math.sin(t/28)*.035;return[1.04+.13*v+w,1+.07*v-w,24,8]}};
+const MOOD_SHAPES={neutral:['wide','tall','blob','jelly'],happy:['hop','wide','jelly','blob'],amused:['jelly','hop','wide'],playful:['blob','slim','hop','square'],
+ proud:['pulse','wide','square'],surprised:['tall','pulse','hop'],stern:['square','slim','tall'],sad:['droop','slim'],thinking:['slim','blob','tall'],furious:['spiky','pulse','square','jelly']};
+const calmQ=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+let shp={c:[1,1,100,14],i:0,next:0,mood:''};
+function morph(sv,v){if(!sv)return;
+ const box=sv.parentElement,el=document.body.classList.contains('imm')?sv:box;
+ if(v===null||calmQ.matches){shp={c:[1,1,100,14],i:0,next:0,mood:''};for(const x of [box,sv])x.style.scale=x.style.borderRadius=x.style.transformOrigin='';return}
+ const t=performance.now(),mood=sv.dataset.mood,list=MOOD_SHAPES[mood]||MOOD_SHAPES.neutral;
+ if(mood!==shp.mood){shp.mood=mood;shp.i=0;shp.next=t+900}else if(t>shp.next){shp.i=(shp.i+1)%list.length;shp.next=t+700+Math.random()*600}
+ const to=SHAPES[list[shp.i]](v,t);shp.c=shp.c.map((x,i)=>x+(to[i]-x)*.3);const [x,y,r,q]=shp.c;
+ el.style.transformOrigin='50% 100%';el.style.scale=x.toFixed(3)+' '+y.toFixed(3);
+ if(el===box)box.style.borderRadius=`${r|0}px ${r|0}px ${q|0}px ${q|0}px`}
 function lipLoop(){const sv=document.querySelector('#mw .mascot'),m=sv&&sv.querySelector('.mouthOpen'),vr=(l,y,k)=>{if(sv){sv.style.setProperty('--lv',l);sv.style.setProperty('--ly',y);sv.style.setProperty('--lsy',k)}};
- if(!document.body.classList.contains('talking')){lipOn=false;if(m)m.setAttribute('ry','5');vr('0','0px','1');return}
+ if(!document.body.classList.contains('talking')){lipOn=false;if(m)m.setAttribute('ry','5');vr('0','0px','1');morph(sv,null);return}
  let lv;
  if(an){an.getByteTimeDomainData(lipBuf);let s=0;for(const v of lipBuf){const d=(v-128)/128;s+=d*d}lv=Math.min(1,Math.sqrt(s/lipBuf.length)*5)}
  else lv=.5+.5*Math.abs(Math.sin(performance.now()/110));
  if(m)m.setAttribute('ry',(1.5+lv*9).toFixed(1));
  vr(lv.toFixed(2),(-lv*2.4).toFixed(2)+'px',(1+lv*.09).toFixed(3));
+ morph(sv,lv);
  requestAnimationFrame(lipLoop)}
 player.addEventListener('play',()=>{lipInit();if(!lipOn){lipOn=true;requestAnimationFrame(lipLoop)}});
 // Bo'sh joy faqat ustoz ekranida (matn maydonlarida yozish buzilmasin)
