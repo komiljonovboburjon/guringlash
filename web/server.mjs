@@ -157,7 +157,7 @@ JAVOB FORMATI:
 - "rage": faqat shafqatsiz rejimda, o'quvchi bir xil xatoni takrorlasa yoki tuzatishni e'tiborsiz qoldirsa true. Bunda ustoz xatoga baqiradi (masalan: "Bu xato! Qayta!"), lekin o'quvchini so'kmaydi va haqorat qilmaydi. Boshqa holatda false.
 - "mood": happy, amused, proud, stern, surprised, playful, sad, thinking, furious dan biri (neutral faqat umuman hissiyot bo'lmasa; odatda biror hissiyot bo'ladi). "furious" faqat rage true bo'lganda. Xato bo'lsa stern yoki thinking, to'g'ri bo'lsa happy yoki proud, hazil bo'lsa amused yoki playful.
 
-Sxema (maydonlar TARTIBINI o'zgartirma: "mood", "rage", "humor", "speech" birinchi bo'lib yoziladi, chunki ovoz shu zahoti boshlanadi; "speech" ning BIRINCHI bo'lagi qisqa, bitta jumla bo'lsin):
+Sxema (maydonlar TARTIBINI o'zgartirma: "mood", "rage", "humor", "speech" birinchi bo'lib yoziladi, chunki ovoz shu zahoti boshlanadi; "speech" ning BIRINCHI bo'lagi juda qisqa bo'lsin: bir-uch so'zli munosabat (masalan "Yaxshi!" yoki "Deyarli to'g'ri."), asosiy gap keyingi bo'lakda):
 {"mood":"neutral","rage":false,"humor":false,"speech":[{"lang":"uz","text":"..."}],"heard":"...","has_mistake":false,"correction":"","explanation":"","score":null,"level":null,"name":null,"ask_identity":false}`;
 }
 

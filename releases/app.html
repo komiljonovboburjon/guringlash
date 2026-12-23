@@ -767,7 +767,7 @@ JAVOB FORMATI:
 - "rage": faqat shafqatsiz rejimda, o'quvchi bir xil xatoni takrorlasa yoki tuzatishni e'tiborsiz qoldirsa true. Bunda ustoz xatoga baqiradi (masalan: "Bu xato! Qayta!"), lekin o'quvchini so'kmaydi va haqorat qilmaydi. Boshqa holatda false.
 - "mood": happy, amused, proud, stern, surprised, playful, sad, thinking, furious dan biri (neutral faqat umuman hissiyot bo'lmasa; odatda biror hissiyot bo'ladi). "furious" faqat rage true bo'lganda. Xato bo'lsa stern yoki thinking, to'g'ri bo'lsa happy yoki proud, hazil bo'lsa amused yoki playful.
 
-Sxema (maydonlar TARTIBINI o'zgartirma: "mood", "rage", "humor", "speech" birinchi bo'lib yoziladi, chunki ovoz shu zahoti boshlanadi; "speech" ning BIRINCHI bo'lagi qisqa, bitta jumla bo'lsin):
+Sxema (maydonlar TARTIBINI o'zgartirma: "mood", "rage", "humor", "speech" birinchi bo'lib yoziladi, chunki ovoz shu zahoti boshlanadi; "speech" ning BIRINCHI bo'lagi juda qisqa bo'lsin: bir-uch so'zli munosabat (masalan "Yaxshi!" yoki "Deyarli to'g'ri."), asosiy gap keyingi bo'lakda):
 {"mood":"neutral","rage":false,"humor":false,"speech":[{"lang":"uz","text":"..."}],"heard":"...","has_mistake":false,"correction":"","explanation":"","score":null,"level":null,"name":null,"ask_identity":false}`;
 }
 
@@ -918,7 +918,7 @@ async function start(btn){
  if(!LANG)return;
  if(!S.profile){status("Avval profilni to'ldiring");return}
  if(!opened){status('Avval eshikni taqillating 🚪');return}
- if(busy||held)return;held=true;player.pause();
+ if(busy||held)return;held=true;player.pause();fillAudio.pause();prepFill();
  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});
   if(!held){stream.getTracks().forEach(t=>t.stop());status('Tugmani bosib turing');return}
   const chunks=[],t0=Date.now();rec=new MediaRecorder(stream);rec.ondataavailable=e=>chunks.push(e.data);
@@ -934,7 +934,7 @@ $('mw').onclick=e=>{if(opened){const t=e.target.closest&&e.target.closest('.hat,
 function stop(){held=false;if(rec?.state==='recording')rec.stop()}
 async function handle(blob){
  busy=true;btns.forEach(b=>b.disabled=true);
- try{status('Tinglayapman...');
+ try{status('Tinglayapman...');playFill();
   const {wav,pcm}=await convert(blob);
   const vp=pitchOf(pcm);
   const {a,b}=await(await api('/api/transcribe?lang='+LANG+'&native='+getNative(),{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav})).json();
@@ -1023,6 +1023,15 @@ async function playPcm(res){
    else if(buf.length){stopPcm=null;const u=URL.createObjectURL(kind==='pcm'?wavOf(buf,rate):new Blob([buf],{type:type||'audio/mpeg'}));await playClip(u)}}
  }catch(e){if(!stopped)throw e}
  finally{if(stopPcm===stop)stopPcm=null;if(!srcs.size)document.body.classList.remove('talking')}}
+// Kutish paytidagi qisqa "Hmm": bir marta tayyorlanadi, ustoz ovozida
+const fillAudio=new Audio(),fillers={};
+const fillKey=()=>[LANG,getNative(),window.__streamOn&&window.__streamOn()?1:0].join('|');
+function prepFill(){const k=fillKey();if(fillers[k]!==undefined)return;fillers[k]=null;
+ post('/api/tts',{text:'Hmm...',lang:'uz',target:LANG,native:getNative(),rate:getSpeed(),mood:'thinking'}).then(r=>r.blob()).then(async b=>{
+  if(b&&b.live){const type=b.live.headers.get('content-type')||'',u=new Uint8Array(await b.live.arrayBuffer());
+   b=type.includes('pcm')&&String.fromCharCode(...u.slice(0,4))!=='RIFF'?wavOf(u,Number((type.match(/rate=(\d+)/)||[])[1])||24000):new Blob([u],{type:type||'audio/mpeg'})}
+  fillers[k]=URL.createObjectURL(b)}).catch(()=>{delete fillers[k]})}
+function playFill(){const u=fillers[fillKey()];if(!u)return;fillAudio.src=u;fillAudio.play().catch(()=>{})}
 function speechQueue(getMood){
  const my=++turn;player.pause();const q={my,items:[],n:0,closed:false,wake:null,count:()=>q.items.length};
  q.push=part=>{if(my!==turn)return;q.items.push(post('/api/tts',{text:part.text,lang:part.lang,target:LANG,native:getNative(),rate:getSpeed(),mood:getMood()}).then(r=>r.blob()).then(mkClip).catch(()=>null));q.wake&&q.wake()};
@@ -1624,7 +1633,7 @@ window.__paywall=showPaywall;
 
 (()=>{const sel=$('sgnat');if(!sel)return;sel.value=getNative();sel.onchange=()=>{try{localStorage.setItem('g_native',sel.value)}catch{};renderMenu()}})();
 </script><script>// Serverdan yangilanish (OTA): sahifa va APK yangilanishini tekshiradi
-window.WEB_VER=74;
+window.WEB_VER=75;
 (function(){
  if(!window.Android||!Android.nativeBuild)return;
  var BASE='https://raw.githubusercontent.com/komiljonovboburjon/guringlash/main/releases/';
