@@ -1081,6 +1081,7 @@ renderMenu();renderAcct();
   const lv=UI_LANGS[l].levels,r=readLang(l),cur=Math.min(lv.length,Math.max(1,Number(r.level)||1));
   g('ysm').textContent=UI_LANGS[l].name.toUpperCase()+" · 1-BO'LIM";g('ytt').textContent=lv.length+" daraja";
   const p=g('ypath');p.replaceChildren();const off=[0,56,0,-56];
+  const ex=document.createElement('button');ex.type='button';let last=null;try{last=localStorage['g_exam_'+l]}catch{}ex.textContent='🎤 Speaking imtihoni'+(last!=null?' · oxirgi ball: '+last:'');ex.style.cssText='display:block;width:100%;margin:0 0 22px;border:0;border-radius:16px;padding:16px;background:#d9381e;color:#fff;box-shadow:0 5px 0 #a82612;font:800 17px Nunito,system-ui,sans-serif';ex.onclick=()=>openExam(l,lv[cur-1]);p.append(ex);
   const chk='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',lock='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',star='<svg viewBox="0 0 24 24" style="fill:#fff;stroke:none"><path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.9z"/></svg>';
   lv.forEach((n,i)=>{const st=i+1<cur?'done':i+1===cur?'cur':'lock';const w=document.createElement('div');w.style.cssText='position:relative;margin-bottom:22px;transform:translateX('+off[i%4]+'px)';
    const b=document.createElement('button');b.className='pn '+st;b.setAttribute('aria-label',n+(st==='lock'?' (qulfli)':''));b.innerHTML=st==='done'?chk:st==='cur'?star:lock;
@@ -1121,6 +1122,56 @@ renderMenu();renderAcct();
 (function(){const fs=window.faceSVG;window.faceSVG=function(l,d){const x=fs.apply(this,arguments);return NOMUS.includes(l)?x.replace('<svg','<svg data-nomus="1"'):x};
  const an=window.avNotice;window.avNotice=function(t){let r=an(t);if(NOMUS.includes(LANG)){if(r==='mus')r=null;else if(r==='both')r='hat'}return r}})();
 
+/* ===== speaking imtihoni (Yo'l bo'limi) ===== */
+(function(){
+ let box=null,run=0,recEx=null;
+ const el=(t,txt,css)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(css)e.style.cssText=css;return e};
+ const btn=(txt,fn,main)=>{const b=el('button',txt,'display:block;width:100%;border:0;border-radius:14px;padding:14px;margin:8px 0;font:800 16px Nunito,system-ui,sans-serif;'+(main?'background:#d9381e;color:#fff;box-shadow:0 4px 0 #a82612':'background:#eee;color:#222'));b.type='button';b.onclick=fn;return b};
+ const norm=s=>[...String(s).toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]/gu,'')];
+ function alike(a,b){a=norm(a);b=norm(b);if(!a.length||!b.length)return 0;let p=b.map((_,i)=>i+1);
+  for(let i=0;i<a.length;i++){let d=i,c=i+1;for(let j=0;j<b.length;j++){const n=Math.min(p[j]+1,c+1,d+(a[i]===b[j]?0:1));d=p[j];p[j]=c=n}}
+  return Math.max(0,Math.round(100*(1-p[b.length-1]/Math.max(a.length,b.length))))}
+ function stopRec(){if(recEx&&recEx.state==='recording')recEx.stop()}
+ function close(){run++;stopRec();if(box){box.remove();box=null}}
+ function screen(title){box.replaceChildren();const x=btn('✕ Yopish',close);x.style.width='auto';box.append(x,el('h2',title,'margin:8px 0'))}
+ function fail(e,again){screen('Xatolik');box.append(el('p',String(e&&e.message||e)),btn('Qayta urinish',again,true))}
+ async function open(l,level){close();const my=++run;
+  box=el('div',null,'position:fixed;inset:0;z-index:2000;overflow:auto;background:#fff;color:#1e1e1e;padding:16px 16px 40px;font:600 15px Nunito,system-ui,sans-serif');box.id='exam';document.body.append(box);
+  screen('Speaking imtihoni');box.append(el('p','Savollar tayyorlanmoqda…'));
+  try{const j=await(await post('/api/exam',{action:'questions',lang:l,level})).json();if(my!==run)return;ask(my,l,level,j.questions,0,[])}
+  catch(e){if(my===run)fail(e,()=>open(l,level))}}
+ function ask(my,l,level,qs,i,ans){const q=qs[i];screen((i+1)+'/'+qs.length+' · '+(q.type==='read'?"Ovoz chiqarib o'qing":'Savolga gapirib javob bering'));
+  const msg=el('p','','min-height:22px'),said=el('p','','font-size:16px');let answer=null,busyEx=false;
+  const listen=btn('🔊 Eshitish',async()=>{try{msg.textContent='Ovoz tayyorlanmoqda…';const a=await(await post('/api/tts',{text:q.text,lang:'tg',target:l,mood:'neutral',rate:1,native:getNative(),noStream:true})).blob();if(my!==run)return;msg.textContent='';new Audio(URL.createObjectURL(a)).play()}catch(e){msg.textContent=e.message}});
+  const mic=btn('🎤 Gapirishni boshlash',async()=>{if(busyEx)return;if(recEx&&recEx.state==='recording')return stopRec();busyEx=true;
+    try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});if(my!==run){stream.getTracks().forEach(t=>t.stop());return}
+     const chunks=[],r=recEx=new MediaRecorder(stream);r.ondataavailable=e=>chunks.push(e.data);
+     const t=setTimeout(stopRec,30000);
+     r.onstop=async()=>{clearTimeout(t);stream.getTracks().forEach(x=>x.stop());if(my!==run)return;mic.textContent='🎤 Qayta gapirish';mic.disabled=true;msg.textContent='Tinglayapman…';
+      try{const {wav}=await convert(new Blob(chunks));const res=await(await api('/api/transcribe?lang='+l+'&native='+getNative(),{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav})).json();if(my!==run)return;
+       answer=res.a||res.b||'';said.textContent=answer?'Siz: '+answer:'';msg.textContent=answer?'':'Hech narsa eshitilmadi';next.textContent=answer?(i+1<qs.length?'Keyingisi':'Natijani ko‘rish'):'O‘tkazib yuborish'}
+      catch(e){msg.textContent=e.message}mic.disabled=false};
+     r.start();mic.textContent='⏹ Tugatish';msg.textContent='Eshityapman…'}
+    catch(e){msg.textContent='Mikrofonga ruxsat bering: '+e.message}finally{busyEx=false}},true);
+  const next=btn('O‘tkazib yuborish',()=>{if(recEx&&recEx.state==='recording'||mic.disabled)return;const all=[...ans,{...q,said:answer||''}];i+1<qs.length?ask(my,l,level,qs,i+1,all):grade(my,l,level,all)});
+  box.append(el('p',q.text,'font-size:22px;font-weight:800'),el('p',q.uz,'color:#666'),listen,mic,msg,said,next)}
+ async function grade(my,l,level,ans){screen('Baholanmoqda…');
+  try{const g=await(await post('/api/exam',{action:'grade',lang:l,level,answers:ans})).json();if(my!==run)return;
+   const reads=ans.filter(a=>a.type==='read'),pron=reads.length?Math.round(reads.reduce((s,a)=>s+alike(a.said,a.text),0)/reads.length):null;
+   const rows=[['Grammatika',g.grammar],["So'z boyligi",g.vocabulary],['Javob mazmuni',g.content]];if(pron!=null)rows.push(['Talaffuz (taxminiy)',pron]);
+   const total=Math.round(rows.reduce((s,r)=>s+r[1],0)/rows.length);
+   try{localStorage['g_exam_'+l]=total}catch{}
+   screen('Umumiy ball: '+total+' / 100');
+   rows.forEach(([n,v])=>{const d=el('div',null,'margin:10px 0');d.append(el('div',n+': '+v),Object.assign(el('progress',null,'width:100%;height:12px;accent-color:#d9381e'),{max:100,value:v}));box.append(d)});
+   box.append(el('p','Talaffuz balli o‘qilgan gaplar qanchalik to‘g‘ri tanilganiga qarab hisoblanadi.','color:#777;font-size:13px'));
+   if(g.mistakes.length){box.append(el('h3','Xatolar'));g.mistakes.forEach(m=>box.append(el('p','✗ '+m.said+'\n✓ '+m.correct+'\n'+m.why,'white-space:pre-line;background:#f6f6f6;border-radius:12px;padding:10px')))}
+   if(g.advice)box.append(el('h3','Maslahat'),el('p',g.advice));
+   box.append(btn('Yana topshirish',()=>open(l,level),true))}
+  catch(e){if(my===run)fail(e,()=>grade(my,l,level,ans))}}
+ window.openExam=open;
+ window.closeExam=()=>{if(!box)return false;close();return true};
+})();
+
 /* ===== to'liq ekran: eshik ochilgach, ekranga tegib gapirish ===== */
 (function(){
  const tz=document.getElementById('tapzone'),hint=document.querySelector('footer .hint'),H0=hint?hint.textContent:'';
@@ -1153,6 +1204,7 @@ renderMenu();renderAcct();
  const _ol=window.openLang;window.openLang=function(){g('page').disabled=false;return _ol.apply(this,arguments)};
  // Android "orqaga": avval oynalar, keyin dars, keyin tab, oxirida ilovadan chiqish
  window.appBack=function(){
+  if(window.closeExam&&closeExam())return true;
   for(const id of ['tp','sg','auth','sheet']){const e=g(id);if(e&&!e.hidden){e.hidden=true;return true}}
   if(!g('pf').hidden&&!g('lesson').hidden){goMenu();return true}
   if(!g('lesson').hidden){goMenu();return true}

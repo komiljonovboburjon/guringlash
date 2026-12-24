@@ -62,7 +62,7 @@ async function ttsStream({text,lang,target,mood,rate,native}){let code=lang==='u
  const mt=MOOD_TTS[mood]||null,sp=Math.min(1.6,Math.max(.6,(mt?mt[1]:1)*(Number(rate)||1)));
  try{return {live:await spekoStream('/v1/synthesize',{'Content-Type':'application/json'},JSON.stringify({text,intent:{language:code,optimizeFor:'latency'},voice:'Adrian',...(Math.abs(sp-1)>.01?{speed:sp}:{}),constraints:{allowedProviders:{tts:['soniox:tts-rt-v2']}}}))}}
  catch(e){if(/^Speko 4/.test(e.message))sonioxBad.add(code);throw e}}
-async function tts(a){if(window.__streamOn&&window.__streamOn()){try{return await ttsStream(a)}catch(e){if(/limit/i.test(e.message))throw e}}if(!neuronOff){try{return await neuronTts(a)}catch(e){if(e&&e.quota)throw e}}return ttsSpeko(a)}
+async function tts(a){if(!a.noStream&&window.__streamOn&&window.__streamOn()){try{return await ttsStream(a)}catch(e){if(/limit/i.test(e.message))throw e}}if(!neuronOff){try{return await neuronTts(a)}catch(e){if(e&&e.quota)throw e}}return ttsSpeko(a)}
 async function ttsSpeko({text,lang,target,mood,rate,native}){const mt=MOOD_TTS[mood]||null;const NV=nativeOf(native);const code=lang==='uz'?NV:(LANGS[target]?target:'ko');const r=await speko('/v1/synthesize',{'Content-Type':'application/json'},JSON.stringify({text,intent:{language:code},model:TTS_MODEL,voice:TTS_VOICES[target]||'coral',instructions:ttsInstr(lang,target,mt,NV),speed:Math.min(1.6,Math.max(.6,(mt?mt[1]:1)*(Number(rate)||1))),constraints:{allowedProviders:{tts:['openai']}}}));
  const type=r.headers.get('content-type')||'audio/mpeg',u=new Uint8Array(await r.arrayBuffer());
  return type.includes('pcm')?pcmToWav16(u,Number(type.match(/rate=(\\d+)/)?.[1]||24000)):new Blob([u],{type})}
@@ -70,6 +70,7 @@ async function api(path,opt){const u=new URL(path,'https://x'),json=o=>({json:as
  if(u.pathname==='/api/transcribe')return json(await listen(new Uint8Array(await opt.body.arrayBuffer()),u.searchParams.get('lang')||'ko',u.searchParams.get('native')||'uz'));
  const body=JSON.parse(opt.body);
  if(u.pathname==='/api/chat')return json(await chat(body));
+ if(u.pathname==='/api/exam')return json(await exam(body));
  const a=await tts(body);return {blob:async()=>a}}
 '''
 a=html.index('async function api(path,opt)');b=html.index('const post=(p,b)')
