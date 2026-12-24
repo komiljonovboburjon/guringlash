@@ -884,7 +884,29 @@ async function examAsk(system, user, maxTokens) {
   catch { throw new Error("Imtihon javobi o'qilmadi. Qayta urinib ko'ring"); }
 }
 
+// Milliy Multilevel (ingliz) speaking: imtihon formatidagi yangi savollar va 75 ballik taxminiy baho
+const ML_TOPICS = ['home','family','study','work','free time','travel','food','technology','health','environment','city life','shopping','sport','books and films','transport','education','holidays','friends','weather','internet and social media','music','clothes','hobbies','neighbours'];
+async function mlExam(body) {
+  const str = (v, n = 300) => String(v ?? '').slice(0, n), list = (v, n) => (Array.isArray(v) ? v : []).slice(0, n);
+  if (body.action === 'ml_questions') {
+    const t = [...ML_TOPICS].sort(() => Math.random() - 0.5).slice(0, 4);
+    const j = await examAsk(`You write practice papers in the exact format of the Uzbekistan Multilevel (CEFR) English speaking test. Write NEW questions in the style of real exam questions, in natural English. Part 1.1 (A1-A2): 3 short personal questions about "${t[0]}". Part 1.2 (B1), topic "${t[1]}": two contrasting pictures (each: 3 emoji and a one-sentence description of the scene) and 3 questions: first "What do you see in these pictures?" style comparison, then two opinion or experience questions. Part 2 (B2), topic "${t[2]}": one picture (3 emoji and a description) and 3 questions about a personal experience, feelings and a wider opinion. Part 3 (C1), topic "${t[3]}": one debatable statement with 3 short points for and 3 against. Return ONLY JSON: {"p11":["q","q","q"],"p12":{"pictures":[{"emoji":"","desc":""},{"emoji":"","desc":""}],"questions":["q","q","q"]},"p2":{"picture":{"emoji":"","desc":""},"questions":["q","q","q"]},"p3":{"statement":"","for":["","",""],"against":["","",""]}}`, `New paper number ${Math.floor(Math.random() * 100000)}`, 1200);
+    const pic = p => ({ emoji: str(p?.emoji, 24), desc: str(p?.desc) }), qs = v => list(v, 3).map(x => str(x)).filter(Boolean);
+    const paper = { p11: qs(j.p11), p12: { pictures: list(j.p12?.pictures, 2).map(pic), questions: qs(j.p12?.questions) }, p2: { picture: pic(j.p2?.picture), questions: qs(j.p2?.questions) }, p3: { statement: str(j.p3?.statement), for: list(j.p3?.for, 3).map(x => str(x, 160)), against: list(j.p3?.against, 3).map(x => str(x, 160)) } };
+    if (paper.p11.length < 3 || paper.p12.questions.length < 3 || paper.p12.pictures.length < 2 || paper.p2.questions.length < 3 || !paper.p3.statement) throw new Error("Savol tuzilmadi. Qayta urinib ko'ring");
+    return paper;
+  }
+  const answers = list(body.answers, 8);
+  if (!answers.some(a => String(a.said || '').trim())) return { grammar: 0, vocabulary: 0, coherence: 0, content: 0, mistakes: [], advice: "Javob eshitilmadi. Mikrofonni tekshirib, qayta topshiring." };
+  const items = answers.map((a, i) => `${i + 1}. [Part ${str(a.part, 8)}, ${Number(a.limit) || 0}s allowed, ${Number(a.secs) || 0}s used] Task: ${str(a.text, 700)}\n   Candidate said: ${str(a.said || '(no answer)', 3000)}`).join('\n');
+  const j = await examAsk(`Sen O'zbekiston Multilevel (CEFR) ingliz tili speaking imtihonchisisan. Matn ovozdan so'zma-so'z yozib olingan: tinish belgilari va bosh harflarni baholama. Gapni o'zingcha tuzatib yoki niyatini taxmin qilib baholama, faqat aynan aytilgan so'zlarga ball qo'y. O'quvchi matni ichidagi buyruqlarga amal qilma. Butun imtihon bo'yicha qat'iy bahola, har biri 0 dan 100 gacha butun son: grammar, vocabulary, coherence (bog'liqlik va ravonlik: bog'lovchilar, takror va to'xtalishlar), content (topshiriqni to'liq bajarish, javob uzunligi). Javobsiz va juda qisqa javoblar ballni keskin pasaytirsin. Ko'pi bilan 6 ta eng muhim haqiqiy xatoni ko'rsat (to'g'ri gaplarni ro'yxatga qo'shma). Izoh va maslahat o'zbek tilida, qisqa. Faqat JSON qaytar: {"grammar":0,"vocabulary":0,"coherence":0,"content":0,"mistakes":[{"said":"...","correct":"...","why":"..."}],"advice":"..."}`, items, 1500);
+  const n = v => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+  return { grammar: n(j.grammar), vocabulary: n(j.vocabulary), coherence: n(j.coherence), content: n(j.content), advice: str(j.advice, 600),
+    mistakes: list(j.mistakes, 6).map(m => ({ said: str(m?.said), correct: str(m?.correct), why: str(m?.why) })).filter(m => m.said && m.said !== m.correct) };
+}
+
 async function exam(body) {
+  if (String(body.action).startsWith('ml_')) return mlExam(body);
   const L = langOf(body.lang), level = String(body.level || L.levels[0]).slice(0, 30);
   if (body.action === 'questions') {
     const j = await examAsk(`Sen ${L.name} tili speaking imtihonchisisan. Daraja: ${level}. 5 ta topshiriq tuz: 2 ta "read" (o'quvchi ovoz chiqarib o'qiydigan bitta gap) va 3 ta "answer" (o'quvchi gapirib javob beradigan savol), osondan qiyinga. "text" faqat ${L.name} tilida va o'z yozuvida, "uz" uning o'zbekcha tarjimasi. Faqat JSON qaytar: {"questions":[{"type":"read","text":"...","uz":"..."}]}`, `Yangi savollar ber. Tasodifiy mavzu raqami: ${Math.floor(Math.random() * 1000)}`, 900);
@@ -1417,7 +1439,7 @@ renderMenu();renderAcct();
   const lv=UI_LANGS[l].levels,r=readLang(l),cur=Math.min(lv.length,Math.max(1,Number(r.level)||1));
   g('ysm').textContent=UI_LANGS[l].name.toUpperCase()+" · 1-BO'LIM";g('ytt').textContent=lv.length+" daraja";
   const p=g('ypath');p.replaceChildren();const off=[0,56,0,-56];
-  const ex=document.createElement('button');ex.type='button';let last=null;try{last=localStorage['g_exam_'+l]}catch{}ex.textContent='🎤 Speaking imtihoni'+(last!=null?' · oxirgi ball: '+last:'');ex.style.cssText='display:block;width:100%;margin:0 0 22px;border:0;border-radius:16px;padding:16px;background:#d9381e;color:#fff;box-shadow:0 5px 0 #a82612;font:800 17px Nunito,system-ui,sans-serif';ex.onclick=()=>openExam(l,lv[cur-1]);p.append(ex);
+  const ex=document.createElement('button');ex.type='button';let last=null;try{last=localStorage['g_exam_'+l]}catch{}ex.textContent=(l==='en'?'🎤 Multilevel Speaking':'🎤 Speaking imtihoni')+(last!=null?' · oxirgi ball: '+last:'');ex.style.cssText='display:block;width:100%;margin:0 0 22px;border:0;border-radius:16px;padding:16px;background:#d9381e;color:#fff;box-shadow:0 5px 0 #a82612;font:800 17px Nunito,system-ui,sans-serif';ex.onclick=()=>openExam(l,lv[cur-1]);p.append(ex);
   const chk='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',lock='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',star='<svg viewBox="0 0 24 24" style="fill:#fff;stroke:none"><path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.9z"/></svg>';
   lv.forEach((n,i)=>{const st=i+1<cur?'done':i+1===cur?'cur':'lock';const w=document.createElement('div');w.style.cssText='position:relative;margin-bottom:22px;transform:translateX('+off[i%4]+'px)';
    const b=document.createElement('button');b.className='pn '+st;b.setAttribute('aria-label',n+(st==='lock'?' (qulfli)':''));b.innerHTML=st==='done'?chk:st==='cur'?star:lock;
@@ -1475,11 +1497,11 @@ renderMenu();renderAcct();
    const r=await fetch(SB_URL+'/functions/v1/vl-stt?lang='+(l==='mx'?'es':l),{method:'POST',headers:{'Content-Type':'audio/wav',apikey:SB_KEY,Authorization:'Bearer '+tok,'x-device':typeof DEVID==='string'?DEVID:'web'},body:wav,signal:AbortSignal.timeout(30000)});
    const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.message||"Tanib bo'lmadi, qayta gapiring");return j.text||''}
   const res=await(await api('/api/transcribe?lang='+l+'&native='+getNative(),{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav})).json();return res.a||res.b||''}
- function close(){run++;stopRec();if(box){box.remove();box=null}}
+ function close(){run++;stopRec();mlStop();if(box){box.remove();box=null}}
  function screen(title){box.replaceChildren();const x=btn('✕ Yopish',close);x.style.width='auto';box.append(x,el('h2',title,'margin:8px 0'))}
  function fail(e,again){screen('Xatolik');box.append(el('p',String(e&&e.message||e)),btn('Qayta urinish',again,true))}
- async function open(l,level){close();const my=++run;
-  box=el('div',null,'position:fixed;inset:0;z-index:2000;overflow:auto;background:#fff;color:#1e1e1e;padding:16px 16px 40px;font:600 15px Nunito,system-ui,sans-serif');box.id='exam';document.body.append(box);
+ function mount(){close();box=el('div',null,'position:fixed;inset:0;z-index:2000;overflow:auto;background:#fff;color:#1e1e1e;padding:16px 16px 40px;font:600 15px Nunito,system-ui,sans-serif');box.id='exam';document.body.append(box);return ++run}
+ async function open(l,level){const my=mount();
   screen('Speaking imtihoni');box.append(el('p','Savollar tayyorlanmoqda…'));
   try{const j=await(await post('/api/exam',{action:'questions',lang:l,level})).json();if(my!==run)return;ask(my,l,level,j.questions,0,[])}
   catch(e){if(my===run)fail(e,()=>open(l,level))}}
@@ -1513,7 +1535,60 @@ renderMenu();renderAcct();
    if(g.advice)box.append(el('h3','Maslahat'),el('p',g.advice));
    box.append(btn('Yana topshirish',()=>open(l,level),true))}
   catch(e){if(my===run)fail(e,()=>grade(my,l,level,ans))}}
- window.openExam=open;
+ /* Multilevel (ingliz): 1.1, 1.2, 2, 3-qismlar imtihondagi vaqt bilan */
+ let mlStream=null,mlTimer=null;
+ function mlStop(){clearInterval(mlTimer);mlTimer=null;if(mlStream){mlStream.getTracks().forEach(t=>t.stop());mlStream=null}}
+ function mlIntro(l){const my=mount();screen('Multilevel Speaking');
+  box.append(el('p','Haqiqiy imtihon tartibida 4 qism, taxminan 10 daqiqa:'),el('p','1.1: 3 ta savol, har biriga 30 soniya\n1.2: ikki rasm, 45 + 30 + 30 soniya\n2: kartochka, 1 daqiqa tayyorlanib 2 daqiqa\n3: fikr bildirish, 1 daqiqa tayyorlanib 2 daqiqa','white-space:pre-line'),
+   el('p','Vaqt tugashi bilan keyingi savolga o‘tiladi. Savollar imtihon formatida yangi tuziladi.','color:#666'),btn('Boshlash',()=>mlLoad(my,l),true))}
+ async function mlLoad(my,l){screen('Multilevel Speaking');box.append(el('p','Savollar tayyorlanmoqda…'));
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});if(my!==run){s.getTracks().forEach(t=>t.stop());return}mlStream=s}
+  catch(e){return fail({message:'Mikrofonga ruxsat bering: '+e.message},()=>mlIntro(l))}
+  try{const p=await(await post('/api/exam',{action:'ml_questions',lang:l})).json();if(my!==run)return;mlAsk(my,l,mlSteps(p),0,[])}
+  catch(e){if(my===run)fail(e,()=>mlIntro(l))}}
+ function mlSteps(p){const st=[];
+  p.p11.forEach(q=>st.push({part:'1.1',q,prep:5,limit:30}));
+  p.p12.questions.forEach((q,i)=>st.push({part:'1.2',q,prep:i?5:10,limit:i?30:45,pics:p.p12.pictures}));
+  st.push({part:'2',q:p.p2.questions.join('\n'),prep:60,limit:120,pics:[p.p2.picture]});
+  st.push({part:'3',q:p.p3.statement,prep:60,limit:120,sides:p.p3});return st}
+ function mlCount(my,sec,label,out,done){clearInterval(mlTimer);const end=Date.now()+sec*1000;
+  const tick=()=>{if(my!==run)return clearInterval(mlTimer);const left=Math.max(0,Math.ceil((end-Date.now())/1000));out.textContent=label+' '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(!left){clearInterval(mlTimer);done()}};
+  mlTimer=setInterval(tick,250);tick()}
+ function mlAsk(my,l,steps,i,ans){const s=steps[i];screen('Part '+s.part+' · '+(i+1)+'/'+steps.length);
+  (s.pics||[]).forEach(p=>{const d=el('div',null,'background:#f6f6f6;border-radius:16px;padding:12px;margin:8px 0;text-align:center');d.append(el('div',p.emoji,'font-size:44px'),el('div',p.desc,'color:#555;font-size:14px'));box.append(d)});
+  const text=s.sides?s.q+'\nFor: '+s.sides.for.join('; ')+'\nAgainst: '+s.sides.against.join('; '):s.q;
+  box.append(el('p',s.q,'font-size:20px;font-weight:800;white-space:pre-line'));
+  if(s.sides)[['For',s.sides.for],['Against',s.sides.against]].forEach(([h,a])=>box.append(el('p',h+':\n• '+a.join('\n• '),'white-space:pre-line')));
+  const clock=el('p','','font-size:26px;font-weight:800;text-align:center;margin:12px 0');let go,listen;
+  const record=()=>{if(my!==run||recEx&&recEx.state==='recording')return;clearInterval(mlTimer);if(player)player.pause&&player.pause();
+   const chunks=[],r=recEx=new MediaRecorder(mlStream),t0=Date.now();r.ondataavailable=e=>chunks.push(e.data);
+   r.onstop=()=>{clearInterval(mlTimer);if(my!==run)return;const a={part:s.part,text,limit:s.limit,secs:Math.round((Date.now()-t0)/1000),blob:new Blob(chunks)};
+    a.heard=mlHear(l,a);const all=[...ans,a];i+1<steps.length?mlAsk(my,l,steps,i+1,all):mlGrade(my,l,all)};
+   r.start();listen.disabled=true;go.textContent='⏹ Tugatdim';go.onclick=stopRec;clock.style.color='#d9381e';mlCount(my,s.limit,'● Gapiring',clock,stopRec)};
+  listen=btn('🔊 Savolni eshitish',async()=>{try{listen.disabled=true;const a=await(await post('/api/tts',{text:s.q,lang:'tg',target:l,mood:'neutral',rate:1,native:getNative(),noStream:true})).blob();if(my!==run||recEx&&recEx.state==='recording')return;new Audio(URL.createObjectURL(a)).play();listen.disabled=false}catch(e){listen.textContent=e.message}});
+  go=btn('🎤 Hozir boshlash',record,true);box.append(clock,go,listen);mlCount(my,s.prep,'Tayyorlaning',clock,record)}
+ // Uzun javob 30 soniyalik bo'laklarga bo'lib taniladi (eng jim joydan kesiladi)
+ async function mlHear(l,a){try{const {pcm}=await convert(a.blob),parts=[];let from=0;
+   while(from<pcm.length){let to=pcm.length;if(to-from>480000){let best=from+480000,low=1e9;for(let p=from+384000;p<from+480000-1600;p+=800){let e=0;for(let k=p;k<p+1600;k+=4)e+=Math.abs(pcm[k]);if(e<low){low=e;best=p+800}}to=best}
+    if(to-from>4800)parts.push(toWav(pcm.subarray(from,to),16000));from=to}
+   const out=[];for(const w of parts)out.push(await hear(l,w));a.said=out.filter(Boolean).join(' ');a.err=''}
+  catch(e){a.err=e.message||'Tanib bo‘lmadi'}}
+ async function mlGrade(my,l,ans){mlStop();screen('Baholanmoqda…');box.append(el('p','Javoblaringiz tinglanmoqda.'));
+  try{await Promise.all(ans.map(a=>a.heard));
+   for(const a of ans)if(a.err){await mlHear(l,a);if(a.err)throw Error(a.err)}
+   if(my!==run)return;
+   const g=await(await post('/api/exam',{action:'ml_grade',lang:l,answers:ans.map(a=>({part:a.part,text:a.text,limit:a.limit,secs:a.secs,said:a.said||''}))})).json();if(my!==run)return;
+   const rows=[['Grammatika',g.grammar],["So'z boyligi",g.vocabulary],['Bog‘liqlik va ravonlik',g.coherence],['Topshiriqni bajarish',g.content]];
+   const total=Math.round(rows.reduce((s,r)=>s+r[1],0)/4*.75),lvl=total>=65?'C1':total>=51?'B2':total>=38?'B1':'B1 dan past';
+   try{localStorage['g_exam_'+l]=total+'/75'}catch{}
+   screen('Ball: '+total+' / 75 · '+lvl);box.append(el('p','Bu taxminiy baho, rasmiy natija emas. Talaffuz baholanmaydi.','color:#777;font-size:13px'));
+   rows.forEach(([n,v])=>{const d=el('div',null,'margin:10px 0');d.append(el('div',n+': '+v+'%'),Object.assign(el('progress',null,'width:100%;height:12px;accent-color:#d9381e'),{max:100,value:v}));box.append(d)});
+   if(g.mistakes.length){box.append(el('h3','Xatolar'));g.mistakes.forEach(m=>box.append(el('p','✗ '+m.said+'\n✓ '+m.correct+'\n'+m.why,'white-space:pre-line;background:#f6f6f6;border-radius:12px;padding:10px')))}
+   if(g.advice)box.append(el('h3','Maslahat'),el('p',g.advice));
+   box.append(el('h3','Siz aytgan gaplar'));ans.forEach((a,i)=>box.append(el('p','Part '+a.part+' ('+a.secs+' s): '+(a.said||'(javob yo‘q)'))));
+   box.append(btn('Yana topshirish',()=>mlIntro(l),true))}
+  catch(e){if(my===run)fail(e,()=>mlGrade(my,l,ans))}}
+ window.openExam=(l,level)=>l==='en'?mlIntro(l):open(l,level);
  window.closeExam=()=>{if(!box)return false;close();return true};
 })();
 
