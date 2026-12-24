@@ -606,7 +606,7 @@ async function convert(blob){const c=new AudioContext(),a=await c.decodeAudioDat
  const pcm=(await o.startRendering()).getChannelData(0);return {wav:toWav(pcm,16000),pcm}}
 // Sinov: gapirayotgan paytdayoq tanish (VoiceLab). Xato bo'lsa, odatdagi usul ishlaydi
 // Faqat sinovdan o'tgan tillar; qolganlari (fors, hind va h.k.) odatdagi usulda taniladi
-const RT_LANGS=['uz','ko','en','ru','ja','zh','tr','de','fr','es','mx','it','pt','ar'];
+const RT_LANGS=['uz','ko','en','ru','ja','zh','tr','de','fr','es','mx','it','pt','ar','vi','id','pl','uk','nl'];
 const rtOn=()=>{try{return localStorage.g_rt==='1'&&typeof SB_URL!=='undefined'&&RT_LANGS.includes(LANG)}catch{return false}};
 function rtStart(stream){
  let ws,ctx,proc,src,ready=false,ended=false,done;const q=[];
