@@ -1182,7 +1182,7 @@ renderMenu();renderAcct();
  function mlStop(){clearInterval(mlTimer);mlTimer=null;if(mlStream){mlStream.getTracks().forEach(t=>t.stop());mlStream=null}}
  const ML={en:{t:'Multilevel Speaking',max:75,i:'1.1: 3 ta savol, har biriga 30 soniya\n1.2: ikki rasm, 45 + 30 + 30 soniya\n2: kartochka, 1 daqiqa tayyorlanib 2 daqiqa\n3: fikr bildirish, 1 daqiqa tayyorlanib 2 daqiqa'},
   ko:{t:'TOPIK Speaking',max:200,i:'6 ta topshiriq: savol, rolli vaziyat, rasmli hikoya, suhbatni davom ettirish, ma’lumot tahlili, fikr bildirish.'},
-  zh:{t:'HSKK (o‘rta daraja)',max:100,i:'1: eshitib takrorlash (3 gap)\n2: rasm bo‘yicha gapirish (2 ta)\n3: savolga javob (2 ta)\nMashq uchun qisqartirilgan.'},
+  zh:{t:'HSKK (o‘rta daraja)',max:100,i:'1: eshitib takrorlash (10 gap)\n2: rasm bo‘yicha gapirish (2 ta, 2 daqiqadan)\n3: savolga javob (2 ta, 2 daqiqadan)'},
   ja:{t:'Yapon tili og‘zaki mashqi',max:100,i:'5 ta topshiriq. JLPT’da speaking bo‘limi yo‘q, bu rasmiy format emas.'},
   tr:{t:'TYS Konuşma uslubida',max:100,i:'Qisqa savollar, mavzu bo‘yicha gapirish va fikr himoyasi. Rasmiy formatning taxminiy ko‘rinishi.'}};
  let mlLv='';
