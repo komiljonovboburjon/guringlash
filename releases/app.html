@@ -453,6 +453,7 @@ body.imm #mw{animation:immexp .5s cubic-bezier(.2,.8,.2,1) both}
 <p class="sgsec">OVOZ</p>
 <div class="avsec"><label style="display:block">Gapirish tezligi: <b id="spv">1.0×</b>
 <input id="spd" type="range" min="0.7" max="1.4" step="0.05" value="1" style="width:100%;accent-color:#e0391f"></label>
+<label style="display:flex;gap:10px;align-items:center;margin:10px 0"><input id="rtm" type="checkbox" style="width:22px;height:22px;accent-color:#e0391f" onchange="try{localStorage.g_rt=this.checked?'1':'0'}catch{}"><span>Tez tanish (sinov): gapirayotganingizda eshitadi</span></label>
 <label style="display:flex;gap:10px;align-items:center;margin:10px 0"><input id="strm" type="checkbox" style="width:22px;height:22px;accent-color:#e0391f"><span>Oqimli ovoz: tezroq boshlanadi. O'chirilsa, Sardor ovozi ishlaydi.</span></label>
 <div class="sgrow" style="margin:6px 0 10px"><button class="pbtn" type="button" id="sprst">Odatiy (1.0×)</button></div>
 <p class="pnote" style="text-align:left">Sinash uchun tilni bosing: ustoz shu tilda o'zini tanishtiradi (tanlangan tezlikda).</p>
@@ -914,6 +915,28 @@ function toWav(samples,rate){const v=new DataView(new ArrayBuffer(44+samples.len
 async function convert(blob){const c=new AudioContext(),a=await c.decodeAudioData(await blob.arrayBuffer());c.close();
  const o=new OfflineAudioContext(1,Math.ceil(a.duration*16000),16000),s=o.createBufferSource();s.buffer=a;s.connect(o.destination);s.start();
  const pcm=(await o.startRendering()).getChannelData(0);return {wav:toWav(pcm,16000),pcm}}
+// Sinov: gapirayotgan paytdayoq tanish (VoiceLab). Xato bo'lsa, odatdagi usul ishlaydi
+const rtOn=()=>{try{return localStorage.g_rt==='1'&&typeof SB_URL!=='undefined'}catch{return false}};
+function rtStart(stream){
+ let ws,ctx,proc,src,ready=false,ended=false,done;const q=[];
+ const result=new Promise(ok=>done=ok);
+ const stopMic=()=>{try{proc.disconnect();src.disconnect()}catch{}try{if(ctx.state!=='closed')ctx.close()}catch{}};
+ const fail=()=>{stopMic();try{ws&&ws.close()}catch{}done('')};
+ const flush=()=>{if(!ready)return;while(q.length)ws.send(q.shift());if(ended)ws.send(JSON.stringify({type:'commit'}))};
+ try{ctx=new AudioContext({sampleRate:16000});src=ctx.createMediaStreamSource(stream);proc=ctx.createScriptProcessor(2048,1,1);
+  proc.onaudioprocess=e=>{if(ended)return;const f=e.inputBuffer.getChannelData(0),p=new Int16Array(f.length);for(let i=0;i<f.length;i++)p[i]=Math.max(-1,Math.min(1,f[i]))*32767;
+   if(ready)ws.send(p.buffer);else q.push(p.buffer)};
+  src.connect(proc);proc.connect(ctx.destination);
+  (async()=>{let tok=SB_KEY;try{if(AUTH)tok=await acToken()}catch{}
+   const r=await fetch(SB_URL+'/functions/v1/vl-ticket',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tok,'x-device':typeof DEVID==='string'?DEVID:'web'},signal:AbortSignal.timeout(5000)});
+   if(!r.ok)return fail();const t=await r.json(),u=new URL(t.url);u.searchParams.set('ticket',t.ticket);
+   ws=new WebSocket(u);ws.onopen=()=>ws.send(JSON.stringify({type:'start',language:'auto',audio_format:'pcm_s16le',sample_rate:16000,channels:1}));
+   ws.onmessage=e=>{if(typeof e.data!=='string')return;const m=JSON.parse(e.data);
+    if(m.event==='ready'){ready=true;flush()}else if(m.event==='final'){done((m.text||'').trim());ws.close()}else if(m.event==='error')fail()};
+   ws.onerror=ws.onclose=()=>done('')})().catch(fail);
+ }catch{fail()}
+ return {finish(){ended=true;stopMic();flush();const t=setTimeout(fail,4000);return result.finally(()=>clearTimeout(t))},cancel(){ended=true;fail()}}}
+let rt=null;
 async function start(btn){
  if(!LANG)return;
  if(!S.profile){status("Avval profilni to'ldiring");return}
@@ -921,9 +944,9 @@ async function start(btn){
  if(busy||held)return;held=true;player.pause();fillAudio.pause();prepFill();
  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});
   if(!held){stream.getTracks().forEach(t=>t.stop());status('Tugmani bosib turing');return}
-  const chunks=[],t0=Date.now();rec=new MediaRecorder(stream);rec.ondataavailable=e=>chunks.push(e.data);
+  const chunks=[],t0=Date.now(),live=rtOn()?rtStart(stream):null;rec=new MediaRecorder(stream);rec.ondataavailable=e=>chunks.push(e.data);
   rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());btn.classList.remove('rec');document.body.classList.remove('recording');rec=null;
-   if(Date.now()-t0<500)return status('Juda qisqa. Bosib turib gapiring');handle(new Blob(chunks))};
+   if(Date.now()-t0<500){live&&live.cancel();return status('Juda qisqa. Bosib turib gapiring')}rt=live?live.finish():null;handle(new Blob(chunks))};
   rec.start();btn.classList.add('rec');document.body.classList.add('recording');status('Eshityapman...');setTimeout(()=>held&&stop(),30000);
  }catch(e){held=false;status('Mikrofonga ruxsat bering: '+e.message)}}
 // Eshik: taqillatish bilan ochiladi, sabrsizlansa o'zi itarib chiqadi
@@ -937,7 +960,8 @@ async function handle(blob){
  try{status('Tinglayapman...');playFill();
   const {wav,pcm}=await convert(blob);
   const vp=pitchOf(pcm);
-  const {a,b}=await(await api('/api/transcribe?lang='+LANG+'&native='+getNative(),{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav})).json();
+  const quick=rt?await rt:'';rt=null;
+  const {a,b}=quick?{a:quick,b:''}:await(await api('/api/transcribe?lang='+LANG+'&native='+getNative(),{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav})).json();
   if(!a&&!b)return status('Hech narsa eshitilmadi');
   const match=!S.vp?'new':vp==null?'unknown':(Math.abs(vp-S.vp)/S.vp<0.2?'same':'different');
   const voice={match,name:S.name,identity_pending:!asked&&!S.name&&(match==='new'||match==='different')};
@@ -987,7 +1011,7 @@ async function chatStream(p,onEv){
 let stopPcm=null;
 {const pause0=player.pause.bind(player);player.pause=()=>{if(stopPcm)stopPcm();pause0()}}
 function getStream(){try{return localStorage.getItem('g_stream')!=='0'}catch{return true}}
-window.__streamOn=getStream;
+window.__streamOn=getStream;try{document.getElementById('rtm').checked=localStorage.g_rt==='1'}catch{}
 const mkClip=b=>b&&b.live?b:URL.createObjectURL(b);
 function dropClip(c){if(!c)return;if(typeof c==='string')URL.revokeObjectURL(c);else c.live.body.cancel().catch(()=>{})}
 async function playClip(c){
@@ -1656,7 +1680,7 @@ window.__paywall=showPaywall;
 
 (()=>{const sel=$('sgnat');if(!sel)return;sel.value=getNative();sel.onchange=()=>{try{localStorage.setItem('g_native',sel.value)}catch{};renderMenu()}})();
 </script><script>// Serverdan yangilanish (OTA): sahifa va APK yangilanishini tekshiradi
-window.WEB_VER=77;
+window.WEB_VER=78;
 (function(){
  if(!window.Android||!Android.nativeBuild)return;
  var BASE='https://raw.githubusercontent.com/komiljonovboburjon/guringlash/main/releases/';
