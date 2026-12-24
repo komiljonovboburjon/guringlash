@@ -1132,6 +1132,13 @@ renderMenu();renderAcct();
   for(let i=0;i<a.length;i++){let d=i,c=i+1;for(let j=0;j<b.length;j++){const n=Math.min(p[j]+1,c+1,d+(a[i]===b[j]?0:1));d=p[j];p[j]=c=n}}
   return Math.max(0,Math.round(100*(1-p[b.length-1]/Math.max(a.length,b.length))))}
  function stopRec(){if(recEx&&recEx.state==='recording')recEx.stop()}
+ // So'zma-so'z tanish: xatolarni tuzatmaydigan xizmat. U qo'llamaydigan tillarda odatdagi tanish ishlaydi.
+ const VERBATIM=['uz','ko','en','ru','ja','zh','tr','de','fr','es','mx','it','pt','ar','vi','pl','uk'];
+ async function hear(l,wav){
+  if(VERBATIM.includes(l)&&typeof SB_URL!=='undefined'){let tok=SB_KEY;try{if(AUTH)tok=await acToken()}catch{}
+   const r=await fetch(SB_URL+'/functions/v1/vl-stt?lang='+(l==='mx'?'es':l),{method:'POST',headers:{'Content-Type':'audio/wav',apikey:SB_KEY,Authorization:'Bearer '+tok,'x-device':typeof DEVID==='string'?DEVID:'web'},body:wav,signal:AbortSignal.timeout(30000)});
+   const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.message||"Tanib bo'lmadi, qayta gapiring");return j.text||''}
+  const res=await(await api('/api/transcribe?lang='+l+'&native='+getNative(),{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav})).json();return res.a||res.b||''}
  function close(){run++;stopRec();if(box){box.remove();box=null}}
  function screen(title){box.replaceChildren();const x=btn('✕ Yopish',close);x.style.width='auto';box.append(x,el('h2',title,'margin:8px 0'))}
  function fail(e,again){screen('Xatolik');box.append(el('p',String(e&&e.message||e)),btn('Qayta urinish',again,true))}
@@ -1148,8 +1155,8 @@ renderMenu();renderAcct();
      const chunks=[],r=recEx=new MediaRecorder(stream);r.ondataavailable=e=>chunks.push(e.data);
      const t=setTimeout(stopRec,30000);
      r.onstop=async()=>{clearTimeout(t);stream.getTracks().forEach(x=>x.stop());if(my!==run)return;mic.textContent='🎤 Qayta gapirish';mic.disabled=true;msg.textContent='Tinglayapman…';
-      try{const {wav}=await convert(new Blob(chunks));const res=await(await api('/api/transcribe?lang='+l+'&native='+getNative(),{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav})).json();if(my!==run)return;
-       answer=res.a||res.b||'';said.textContent=answer?'Siz: '+answer:'';msg.textContent=answer?'':'Hech narsa eshitilmadi';next.textContent=answer?(i+1<qs.length?'Keyingisi':'Natijani ko‘rish'):'O‘tkazib yuborish'}
+      try{const {wav}=await convert(new Blob(chunks));const heard=await hear(l,wav);if(my!==run)return;
+       answer=heard;said.textContent=answer?'Siz: '+answer:'';msg.textContent=answer?'':'Hech narsa eshitilmadi';next.textContent=answer?(i+1<qs.length?'Keyingisi':'Natijani ko‘rish'):'O‘tkazib yuborish'}
       catch(e){msg.textContent=e.message}mic.disabled=false};
      r.start();mic.textContent='⏹ Tugatish';msg.textContent='Eshityapman…'}
     catch(e){msg.textContent='Mikrofonga ruxsat bering: '+e.message}finally{busyEx=false}},true);
@@ -1163,6 +1170,8 @@ renderMenu();renderAcct();
    try{localStorage['g_exam_'+l]=total}catch{}
    screen('Umumiy ball: '+total+' / 100');
    rows.forEach(([n,v])=>{const d=el('div',null,'margin:10px 0');d.append(el('div',n+': '+v),Object.assign(el('progress',null,'width:100%;height:12px;accent-color:#d9381e'),{max:100,value:v}));box.append(d)});
+   box.append(el('h3','Siz aytgan gaplar'));ans.forEach((a,i)=>box.append(el('p',(i+1)+'. '+(a.said||'(javob yo‘q)'))));
+   if(!VERBATIM.includes(l))box.append(el('p','Bu tilda tanish xizmati ayrim xatolarni tuzatib yozishi mumkin.','color:#777;font-size:13px'));
    box.append(el('p','Talaffuz balli o‘qilgan gaplar qanchalik to‘g‘ri tanilganiga qarab hisoblanadi.','color:#777;font-size:13px'));
    if(g.mistakes.length){box.append(el('h3','Xatolar'));g.mistakes.forEach(m=>box.append(el('p','✗ '+m.said+'\n✓ '+m.correct+'\n'+m.why,'white-space:pre-line;background:#f6f6f6;border-radius:12px;padding:10px')))}
    if(g.advice)box.append(el('h3','Maslahat'),el('p',g.advice));
