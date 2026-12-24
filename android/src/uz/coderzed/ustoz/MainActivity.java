@@ -64,6 +64,8 @@ public class MainActivity extends Activity {
             // Tashqi sahifalarga o'tish taqiqlangan
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
+                // Ilovaning o'z sahifasini qayta yuklashga ruxsat (location.reload)
+                if (u != null && HOME.equals(u.toString())) return false;
                 // Faqat Telegram havolalari tashqarida ochiladi (t.me, tg://)
                 if (u != null && ("tg".equals(u.getScheme()) || "t.me".equals(u.getHost()))) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) {}
@@ -210,6 +212,10 @@ public class MainActivity extends Activity {
                 prefs.edit().putInt("ota_ver", v).putBoolean("ota_pending", false).apply();
                 return true;
             } catch (Exception e) { return false; }
+        }
+        // Saqlangan yangi sahifani ochadi
+        @JavascriptInterface public void reloadApp() {
+            runOnUiThread(new Runnable() { public void run() { if (web != null) web.loadUrl(HOME); } });
         }
         // Yangi sahifa muvaffaqiyatli ochildi
         @JavascriptInterface public void otaOk() { prefs.edit().putBoolean("ota_pending", false).apply(); }
