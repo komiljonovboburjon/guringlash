@@ -1411,7 +1411,10 @@ let TG_BOT='';
   S.profile.age=a;S.age=a;if(S.profile.auto){S.profile.name=v.first;S.name=v.first}save();show()}
  async function check(){if(!AUTH||box||loading||read())return;loading=true;
   try{const t=await acToken(),u=await sbReq('/auth/v1/user',{token:t}),v=u&&u.user_metadata&&u.user_metadata.onb;
-   if(v&&v.first)write({...v,uid:AUTH.uid});else if(AUTH&&!read()&&!skipped())form()}catch{}loading=false}
+   if(v&&v.first)write({...v,uid:AUTH.uid});else if(AUTH&&!read()){
+    // mehmon paytida to'ldirilgan anketa akkauntga o'tadi, qayta so'ralmaydi
+    let g=null;try{g=JSON.parse(localStorage[KEY]||'null')}catch{}
+    if(g&&g.first&&!g.uid){const n={...g,uid:AUTH.uid};write(n);apply();await sbReq('/auth/v1/user',{method:'PUT',token:t,body:{data:{onb:n}}})}else if(!skipped())form()}}catch{}loading=false}
  window.onbNote=()=>{const v=read();return v?{mins:v.mins,goal:v.goal,exam:v.exam,hard:v.hard,likes:v.likes}:undefined};
  const session=acSession;acSession=function(j){const r=session(j);setTimeout(check,800);return r};
  // til profili alohida so'ralmaydi: ism va yosh shu anketadan olinadi
