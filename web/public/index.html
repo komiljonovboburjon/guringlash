@@ -662,7 +662,7 @@ async function handle(blob){
   const nt=avNotice((a||'')+' '+(b||''));const wr=nt?(nt==='both'?['hat','mus']:[nt]).filter(k=>avLook[k]!=='on'&&avLook[k]!=='off'&&avLook[k]!=='none'):[];
   const lookNow={...avLook,fixed:wr.length>0};wr.forEach(k=>lookNow[k]='on');if(wr.length)avFix(nt);
   const msg={role:'user',content:'A: '+a+'\nB: '+b};
-  const payload={avName:avName(),native:getNative(),lang:LANG,history:[...history,msg],level:S.level,style:$('style').value,voice,age:S.age||'',profile:S.profile||null,look:lookNow};
+  const payload={avName:avName(),native:getNative(),lang:LANG,history:[...history,msg],level:S.level,style:$('style').value,voice,age:S.age||'',profile:S.profile?{...S.profile,me:window.onbNote?onbNote():undefined}:null,look:lookNow};
   let early='neutral',sq=null,got=[],r=null;
   await chatStream(payload,e=>{
    if(e.type==='error')throw new Error(e.message||'Xato');
@@ -1361,6 +1361,57 @@ let TG_BOT='';
  // orqaga tugmasi: bildirishnoma oynasi ham yopiladi
  const ab=window.appBack;window.appBack=function(){if(!g('nt').hidden){g('nt').hidden=true;return true}return ab?ab():false};
  ntBadge();
+})();
+
+/* ===== ro'yxatdan o'tgandan keyin: o'quvchi haqida savollar ===== */
+(function(){
+ const KEY='g_me';let box=null,loading=false;
+ const read=()=>{try{const v=JSON.parse(localStorage[KEY]||'null');return v&&AUTH&&v.uid===AUTH.uid?v:null}catch{return null}};
+ const write=v=>{try{localStorage[KEY]=JSON.stringify(v)}catch{}};
+ const el=(t,txt,css)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(css)e.style.cssText=css;return e};
+ const close=()=>{if(box){box.remove();box=null}};
+ const GOALS=['Imtihon / sertifikat','Chet elda o‘qish','Ish','Sayohat','Erkin suhbat'],HARD=['Gapirish','Tinglash','Grammatika','So‘z boyligi','Talaffuz'];
+ const groupOf=n=>n<13?'child':n<16?'teen':n<18?'young':'adult';
+ function form(old){close();const o=old||{};
+  box=el('div',null,'position:fixed;inset:0;z-index:2100;overflow:auto;background:#fff;color:#1e1e1e;padding:20px 16px 40px;font:600 15px Nunito,system-ui,sans-serif');box.id='onb';
+  const f=el('form');f.append(el('h2','Tanishib olaylik','margin:0 0 4px'),el('p','Samsam darsni shunga qarab o‘tadi.','color:#666;margin:0 0 8px'));
+  const css='display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:12px;border:2px solid #ddd;border-radius:12px;font:600 16px Nunito,system-ui,sans-serif;background:#fff;color:#1e1e1e';
+  const field=(label,node)=>{const l=el('label',label,'display:block;margin:12px 0');node.style.cssText=css;l.append(node);f.append(l);return node};
+  const input=(type,val,max)=>{const i=el('input');i.type=type;i.value=val||'';if(max)i.maxLength=max;return i};
+  const select=(opts,val)=>{const s=el('select');for(const [v,t] of opts){const x=el('option',t);x.value=v;s.append(x)}s.value=val||opts[0][0];return s};
+  const first=field('Ism',input('text',o.first,30)),last=field('Familiya',input('text',o.last,40));first.required=last.required=true;
+  const age=field('Yosh',input('number',o.age));age.required=true;age.min=5;age.max=90;
+  const mins=field('Kuniga qancha vaqt ajratasiz?',select([['10','10 daqiqa'],['20','20 daqiqa'],['30','30 daqiqa'],['60','1 soat va undan ko‘p']],o.mins||'20'));
+  const goal=field('Maqsadingiz',select(GOALS.map(g=>[g,g]),o.goal));
+  const exam=field('Imtihon sanasi (bo‘lsa)',input('date',o.exam));
+  const hard=el('fieldset',null,'border:0;padding:0;margin:12px 0');hard.append(el('legend','Nima qiyinroq?'));
+  const boxes=HARD.map(h=>{const l=el('label',null,'display:inline-flex;align-items:center;gap:6px;margin:6px 14px 6px 0'),c=el('input');c.type='checkbox';c.value=h;c.checked=(o.hard||[]).includes(h);l.append(c,document.createTextNode(h));hard.append(l);return c});f.append(hard);
+  const likes=field('Qiziqishlaringiz (futbol, IT, kino…)',input('text',o.likes,100));
+  const pl=el('label',null,'display:none;gap:8px;align-items:flex-start;margin:8px 0;font-size:13px'),pc=el('input');pc.type='checkbox';pc.checked=!!o.parent;pl.append(pc,document.createTextNode('Ota-onam (yoki vasiyim) rozi'));f.append(pl);
+  const sync=()=>{pl.style.display=age.value&&+age.value<13?'flex':'none'};age.oninput=sync;sync();
+  const err=el('p','','color:#c0261a;min-height:20px');
+  const go=el('button','Saqlash','display:block;width:100%;border:0;border-radius:14px;padding:15px;margin-top:6px;background:#d9381e;color:#fff;font:800 16px Nunito,system-ui,sans-serif;box-shadow:0 4px 0 #a82612');go.type='submit';
+  const skip=el('button','Keyinroq','display:block;width:100%;border:0;background:transparent;color:#777;padding:12px;font:700 15px Nunito,system-ui,sans-serif');skip.type='button';skip.onclick=close;
+  f.append(err,go,skip);box.append(f);document.body.append(box);
+  f.onsubmit=async e=>{e.preventDefault();
+   const v={uid:AUTH&&AUTH.uid,first:cleanName(first.value),last:cleanName(last.value),age:Math.round(+age.value),mins:mins.value,goal:goal.value,exam:exam.value,hard:boxes.filter(c=>c.checked).map(c=>c.value),likes:cleanName(likes.value),parent:pc.checked};
+   if(!v.first||!v.last||!(v.age>=5&&v.age<=90)){err.textContent='Ism, familiya va yoshni to‘g‘ri yozing';return}
+   if(v.age<13&&!v.parent){err.textContent='13 yoshgacha bo‘lganlar uchun ota-ona roziligi kerak';return}
+   write(v);go.disabled=true;
+   try{const t=await acToken();await sbReq('/auth/v1/user',{method:'PUT',token:t,body:{data:{onb:v}}});close()}
+   catch(x){err.textContent='Qurilmada saqlandi, serverga yuborilmadi: '+x.message;go.disabled=false}}}
+ async function check(){if(!AUTH||box||loading||read())return;loading=true;
+  try{const t=await acToken(),u=await sbReq('/auth/v1/user',{token:t}),v=u&&u.user_metadata&&u.user_metadata.onb;
+   if(v&&v.first)write({...v,uid:AUTH.uid});else if(AUTH&&!read())form()}catch{}loading=false}
+ window.onbNote=()=>{const v=read();return v?{mins:v.mins,goal:v.goal,exam:v.exam,hard:v.hard,likes:v.likes}:undefined};
+ const session=acSession;acSession=function(j){const r=session(j);setTimeout(check,800);return r};
+ // til profili: ism va yosh shu yerdan oldindan to'ldiriladi
+ const ol=window.openLang;window.openLang=function(){const r=ol.apply(this,arguments),v=read();if(v&&!$('pf').hidden&&!S.profile){$('pname').value=v.first;$('page').value=groupOf(v.age);$('page').dispatchEvent(new Event('change'))}return r};
+ const edit=el('button','Shaxsiy ma’lumotlar');edit.type='button';edit.className='pbtn';edit.id='onbedit';
+ edit.onclick=()=>{if(!AUTH){$('sgerr').textContent='Avval akkauntga kiring';return}$('sg').hidden=true;form(read())};
+ $('sgedit').parentElement.after(edit);
+ const ab=window.appBack;window.appBack=function(){if(box){close();return true}return ab?ab():false};
+ setTimeout(check,1500);
 })();
 
 // Gapirish tezligi va til bo'yicha ovoz sinovi (Sozlamalar)
