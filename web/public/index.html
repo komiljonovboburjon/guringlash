@@ -624,9 +624,9 @@ function rtStart(stream){
    if(ready){ws.send(p.buffer);sent++}else q.push(p.buffer)};
   src.connect(proc);proc.connect(ctx.destination);
   (async()=>{let tok=SB_KEY;try{if(AUTH)tok=await acToken()}catch{}
-   const r=await fetch(SB_URL+'/functions/v1/vl-ticket',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tok,'x-device':typeof DEVID==='string'?DEVID:'web'},signal:AbortSignal.timeout(5000)});
-   if(!r.ok)return fail('ticket '+r.status);const t=await r.json(),u=new URL(t.url);u.searchParams.set('ticket',t.ticket);
-   ws=new WebSocket(u);ws.onopen=()=>ws.send(JSON.stringify({type:'start',language:'auto',audio_format:'pcm_s16le',sample_rate:16000,channels:1}));
+   if(ended&&why)return;
+   // server orqali: telefon VoiceLab'ga to'g'ridan-to'g'ri ulanolmadi (1006)
+   ws=new WebSocket(SB_URL.replace('https','wss')+'/functions/v1/vl-relay');ws.onopen=()=>{ws.send(JSON.stringify({type:'auth',token:tok,device:typeof DEVID==='string'?DEVID:'web'}));ws.send(JSON.stringify({type:'start',language:'auto',audio_format:'pcm_s16le',sample_rate:16000,channels:1}))};
    ws.onmessage=e=>{if(typeof e.data!=='string')return;const m=JSON.parse(e.data);
     if(m.event==='ready'){ready=true;flush()}else if(m.event==='final'){if(!(m.text||'').trim())report('empty final');done((m.text||'').trim());ws.close()}else if(m.event==='error')fail('server '+m.code+' '+m.message)};
    ws.onclose=e=>{if(!why&&e&&e.code!==1000&&e.code!==1005)report('close '+e.code+' '+e.reason);done('')}})().catch(fail);
