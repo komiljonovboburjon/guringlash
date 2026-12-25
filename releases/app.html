@@ -1126,21 +1126,21 @@ async function playPcm(res){
 // Kutish paytidagi qisqa "Hmm": bir marta tayyorlanadi, ustoz ovozida
 const fillAudio=new Audio(),fillers={};
 const fillKey=()=>[LANG,getNative(),window.__streamOn&&window.__streamOn()?1:0].join('|');
-// Kutish sezilmasligi uchun: javob ovozi boshlanguncha ustoz navbat bilan o'ylanib turadi
-const FILL_STEPS=[['Hmm...','Mmm...'],["Xo'sh...",'Demak...'],["Qani, ko'raylik...",'Bir soniya...']];
+// Odamdek: bitta qisqa "hmm", javob cho'zilsagina anchadan keyin yana bitta so'z
+const FILL_STEPS=[['Hmm...','Mmm...'],["Xo'sh..."]];
 const FILL_WORDS=FILL_STEPS.flat();let lastFill='',fillOn=false,fillOwned=false,fillT=0,fillN=0;
 function prepFill(){const key=fillKey();FILL_WORDS.forEach(w=>{const k=key+'|'+w;if(fillers[k]!==undefined)return;fillers[k]=null;
- post('/api/tts',{text:w,lang:'uz',target:LANG,native:getNative(),rate:getSpeed(),mood:'thinking'}).then(r=>r.blob()).then(async b=>{
+ post('/api/tts',{text:w,lang:'uz',target:LANG,native:getNative(),rate:Math.min(getSpeed(),.9),mood:'thinking'}).then(r=>r.blob()).then(async b=>{
   if(b&&b.live){const type=b.live.headers.get('content-type')||'',u=new Uint8Array(await b.live.arrayBuffer());
    b=type.includes('pcm')&&String.fromCharCode(...u.slice(0,4))!=='RIFF'?wavOf(u,Number((type.match(/rate=(\d+)/)||[])[1])||24000):new Blob([u],{type:type||'audio/mpeg'})}
   fillers[k]=URL.createObjectURL(b)}).catch(()=>{delete fillers[k]})})}
-function playFill(){stopFill();fillOn=true;fillOwned=false;fillN=0;fillT=setTimeout(nextFill,500)}
-function nextFill(){if(!fillOn||fillN>=6)return;const key=fillKey(),have=l=>l.map(w=>fillers[key+'|'+w]).filter(Boolean);
+function playFill(){stopFill();fillOn=true;fillOwned=false;fillN=0;fillT=setTimeout(nextFill,700)}
+function nextFill(){if(!fillOn||fillN>=FILL_STEPS.length)return;const key=fillKey(),have=l=>l.map(w=>fillers[key+'|'+w]).filter(Boolean);
  let list=have(FILL_STEPS[fillN%FILL_STEPS.length]);if(!list.length)list=have(FILL_WORDS);
  if(!list.length){fillT=setTimeout(nextFill,300);return}
  if(list.length>1)list=list.filter(u=>u!==lastFill);lastFill=list[Math.floor(Math.random()*list.length)];fillN++;
  fillAudio.src=lastFill;fillAudio.play().catch(()=>{})}
-fillAudio.addEventListener('ended',()=>{if(fillOn)fillT=setTimeout(nextFill,400)});
+fillAudio.addEventListener('ended',()=>{if(fillOn)fillT=setTimeout(nextFill,2800)});
 function stopFill(){fillOn=false;clearTimeout(fillT);fillAudio.pause()}
 // javob tayyor: aytilayotgan so'z tugashi qisqa kutiladi, ustma-ust tushmaydi
 async function endFill(){fillOn=false;clearTimeout(fillT);
@@ -1947,7 +1947,7 @@ window.__paywall=showPaywall;
 
 (()=>{const sel=$('sgnat');if(!sel)return;sel.value=getNative();sel.onchange=()=>{try{localStorage.setItem('g_native',sel.value)}catch{};renderMenu()}})();
 </script><script>// Ilovani yangilash: bitta oyna, ikki yo'l (APK yuklab o'rnatish yoki sahifani qayta ochish)
-window.WEB_VER=83;
+window.WEB_VER=84;
 (function(){
  if(!window.Android||!Android.nativeBuild)return;
  var BASE='https://raw.githubusercontent.com/komiljonovboburjon/guringlash/main/releases/';
