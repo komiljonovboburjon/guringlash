@@ -1,0 +1,9 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# There is no framework or package manager here: the app is one self-contained HTML page.
+# releases/app.html is the released version, which talks to the hosted Supabase backend.
+# web/public and docs call /api/* on the local Node server (web/server.mjs) instead, so
+# voice and chat don't work when those are published as static files.
+[build]
+  command = "mkdir -p build && cp releases/app.html build/index.html"
+  publish = "build"
