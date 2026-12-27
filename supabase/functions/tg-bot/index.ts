@@ -67,14 +67,13 @@ async function sendApk(chat: number) {
   }
 }
 
-// Sayt havolasi va har bir qurilma uchun qisqa yo'riqnoma. Android uchun APK ham yuboriladi.
+// Sayt havolasi va har bir qurilma uchun qisqa yo'riqnoma. APK faqat /apk so'ralganda yuboriladi.
 const SITE_TEXT = `🌐 <b>Guringlash</b> sayti: ${SITE}\n\n` +
-  `• <b>Android:</b> pastdagi APK faylni o'rnating yoki saytni Chrome'da oching, ⋮ → "Ilovani o'rnatish"\n` +
+  `• <b>Android:</b> saytni Chrome'da oching, ⋮ → "Ilovani o'rnatish" (APK fayl kerak bo'lsa: /apk)\n` +
   `• <b>iPhone:</b> saytni <b>Safari</b>'da oching, Ulashish ⬆ → "Bosh ekranga qo'shish"\n` +
   `• <b>Windows:</b> saytni Chrome yoki Edge'da oching, manzil satridagi o'rnatish belgisini bosing`;
 async function sendSite(chat: number) {
   await send(chat, SITE_TEXT);
-  await sendApk(chat);
 }
 
 const HELP = `Salom! Men <b>Guringlash</b> botiman 👋\n\nIlovaga kirish uchun ilovada <b>"Telegram orqali kirish"</b> tugmasini bosing, keyin shu yerda <b>Start</b> bosing.\n\nBuyruqlar:\n/apk — ilovani yuklab olish va sayt havolasi\n/ref — do'st taklif qilish havolasi\n/streak — streakingiz\n/stop — eslatmalarni o'chirish\n/on — eslatmalarni yoqish\n/unlink — eslatmalarni uzish`;
@@ -176,7 +175,7 @@ async function adminCommand(chat: number, c: string, arg: string | undefined) {
     const code = await setting('admin_code');
     if (!cur && arg && code && arg === code) {
       await sb.from('guringlash_settings').update({ value: String(chat) }).eq('key', 'admin_chat');
-      return send(chat, '✅ Siz admin qilib tayinlandingiz. To\'lov so\'rovlari shu yerga keladi.\n\n/orders — kutilayotgan to\'lovlar\n/ok KOD — tasdiqlash\n/no KOD — rad etish\n/yangilanish — hammaga sayt va APK yuborish');
+      return send(chat, '✅ Siz admin qilib tayinlandingiz. To\'lov so\'rovlari shu yerga keladi.\n\n/orders — kutilayotgan to\'lovlar\n/ok KOD — tasdiqlash\n/no KOD — rad etish\n/yangilanish — hammaga sayt havolasini yuborish');
     }
     return send(chat, "Kod noto'g'ri yoki admin allaqachon tayinlangan.");
   }
@@ -251,10 +250,10 @@ async function loginPoll(token: string) {
   const { data: row } = await sb.from('guringlash_login').select('*').eq('token', token).maybeSingle();
   if (!row || Date.now() - new Date(row.created_at).getTime() > 10 * 60e3) return { status: 'expired' };
   if (row.status === 'pending') return { status: 'pending' };
-  if (row.status !== 'confirmed') return { status: 'expired' };
-  // bir martalik: kim birinchi olsa, o oladi
-  const { data: taken } = await sb.from('guringlash_login').update({ status: 'used' }).eq('token', token).eq('status', 'confirmed').select('token');
-  if (!taken || !taken.length) return { status: 'expired' };
+  // 'used' ham qabul qilinadi (10 daqiqa ichida): telefon Telegram'ga o'tganda brauzer javobni yo'qotishi mumkin,
+  // o'sha kodni bilgan ilova sessiyani qayta so'raydi.
+  if (row.status !== 'confirmed' && row.status !== 'used') return { status: 'expired' };
+  if (row.status === 'confirmed') await sb.from('guringlash_login').update({ status: 'used' }).eq('token', token).eq('status', 'confirmed');
   try { return { status: 'ok', session: await ensureSession(row) }; }
   catch (e) { console.error('ensureSession', e); await sb.from('guringlash_login').update({ status: 'confirmed' }).eq('token', token); return { status: 'error' }; }
 }
@@ -279,7 +278,7 @@ async function sendRefLink(chat: number, me: any) {
   const ru = await rules();
   const { count } = await sb.from('guringlash_referrals').select('invitee', { count: 'exact', head: true }).eq('referrer', me.user_id);
   const link = `https://t.me/${await botName()}?start=ref_${code}`;
-  return send(chat, `🎁 <b>Do'st taklif qilish</b>\n\nSizning havolangiz:\n${link}\n\nDo'stingiz havola orqali botga kirib, ilovaga birinchi marta kirsa, ${refText(ru)}\n\nTakliflaringiz: <b>${count ?? 0}/${ru.goal}</b>\n\nDo'stingiz botdan ilovani ham yuklab oladi.`);
+  return send(chat, `🎁 <b>Do'st taklif qilish</b>\n\nSizning havolangiz:\n${link}\n\nDo'stingiz havola orqali botga kirib, ilovaga birinchi marta kirsa, ${refText(ru)}\n\nTakliflaringiz: <b>${count ?? 0}/${ru.goal}</b>\n\nDo'stingizga botdan sayt havolasi boradi.`);
 }
 
 async function onMessage(m: any) {
@@ -299,7 +298,7 @@ async function onMessage(m: any) {
     return send(chat, "✅ Kirdingiz! Ilovaga qayting, u o'zi ochiladi.");
   }
   if (c === '/start' && arg && arg.toLowerCase().startsWith('ref_')) {
-    // Taklif havolasi: taklif qilgan tomonni eslab qolamiz, do'stga sayt va ilova yuboriladi
+    // Taklif havolasi: taklif qilgan tomonni eslab qolamiz, do'stga sayt havolasi yuboriladi
     const code = arg.slice(4).toLowerCase();
     const { data: owner } = await sb.from('guringlash_tg').select('user_id').eq('ref_code', code).maybeSingle();
     if (owner) {
@@ -307,7 +306,7 @@ async function onMessage(m: any) {
       const exists = (await sb.rpc('guringlash_user_by_email', { p_email: email })).data;
       if (!exists) await sb.from('guringlash_ref_pending').upsert({ tg_id: m.from.id, code });
     }
-    await send(chat, "Salom! Men <b>Guringlash</b> botiman 👋\nSamsam bilan ovozli gaplashib til o'rganasiz.\n\nIlovani o'rnating va <b>\"Telegram orqali kirish\"</b> tugmasini bosing.");
+    await send(chat, "Salom! Men <b>Guringlash</b> botiman 👋\nSamsam bilan ovozli gaplashib til o'rganasiz.\n\nSaytni oching va <b>\"Telegram orqali kirish\"</b> tugmasini bosing.");
     return sendSite(chat);
   }
   if (c === '/start' && arg === 'ref') {
@@ -327,7 +326,7 @@ async function onMessage(m: any) {
     if (error) { console.error(error); return send(chat, "Ulashda xato bo'ldi, qayta urinib ko'ring."); }
     return send(chat, "✅ Ulandi! Endi kunlik streak eslatmalari shu yerga keladi.\n/stop — o'chirish");
   }
-  if (c === '/apk') return sendSite(chat);
+  if (c === '/apk') { await sendSite(chat); return sendApk(chat); }
   if (c === '/start' || c === '/help') { await send(chat, HELP); return c === '/start' ? sendSite(chat) : undefined; }
   const { data: me } = await sb.from('guringlash_tg').select('*').eq('chat_id', chat).maybeSingle();
   if (!me) return send(chat, 'Avval ilovada Telegram orqali kiring.\n\n' + HELP);
