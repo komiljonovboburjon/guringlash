@@ -8,6 +8,7 @@ V=$(grep -o 'android:versionCode="[0-9]*"' AndroidManifest.xml | grep -o '[0-9]*
 mkdir -p "$R"
 cp guringlash.apk "$R/guringlash.apk"
 unzip -p guringlash.apk assets/index.html > "$R/app.html"
+python3 -I "$R/../scripts/build-site.py"   # sayt (docs/) ham shu versiyadan
 MIN=${MIN_APK:-67}
 python3 - "$V" "$MIN" "$1" <<'PY'
 import json,sys
