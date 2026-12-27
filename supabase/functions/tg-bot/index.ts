@@ -9,7 +9,7 @@ const HOOK = `${SB_URL}/functions/v1/tg-bot`;
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
 
 // Sayt (Netlify) va APK. APK GitHub'dagi releases/ papkasidan yuboriladi.
-const SITE = 'https://guringlash.netlify.app/';
+const SITE = 'guringlash.uz';
 const RELEASES = 'https://raw.githubusercontent.com/komiljonovboburjon/guringlash/main/releases/';
 async function apkUrl(): Promise<string> {
   try {
