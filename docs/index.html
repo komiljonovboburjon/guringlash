@@ -1435,7 +1435,7 @@ $('aform').onsubmit=async e=>{e.preventDefault();$('aerr').textContent='';const 
   for(let i=0;i<300&&my===acPoll;i++){
    await sleep(2000);if(my!==acPoll)break;
    let r;try{r=await (await fetch(FN+'?login_poll='+j.token)).json()}catch{continue}
-   if(r.status==='ok'){acSession(r.session);$('auth').hidden=true;await acAfterAuth();renderAcct();renderMenu();status('Akkaunt faol');return}
+   if(r.status==='ok'){acSession(r.session);$('auth').hidden=true;renderAcct();let msg='Akkaunt faol';try{await acAfterAuth()}catch(e){msg='Kirdingiz, lekin progress yuklanmadi: '+e.message}renderAcct();renderMenu();status(msg);return}
    if(r.status==='error')throw new Error("Server xatosi, qayta urinib ko'ring");
    if(r.status==='expired')throw new Error("Havola eskirdi, qayta urinib ko'ring");
   }
