@@ -8,8 +8,9 @@ const API = `https://api.telegram.org/bot${TOKEN}`;
 const HOOK = `${SB_URL}/functions/v1/tg-bot`;
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
 
-// Sayt (Netlify) va APK. APK GitHub'dagi releases/ papkasidan yuboriladi.
-const SITE = 'guringlash.uz';
+// Sayt va APK. APK GitHub'dagi releases/ papkasidan yuboriladi.
+// DIQQAT: bu funksiya verify_jwt=false bilan joylanishi shart, aks holda Telegram xabarlari 401 oladi.
+const SITE = 'https://guringlash.uz';
 const RELEASES = 'https://raw.githubusercontent.com/komiljonovboburjon/guringlash/main/releases/';
 async function apkUrl(): Promise<string> {
   try {
