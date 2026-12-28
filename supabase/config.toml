@@ -1,3 +1,6 @@
 # Telegram webhook va login_poll JWT siz chaqiriladi
 [functions.tg-bot]
 verify_jwt = false
+
+[functions.speko-proxy]
+verify_jwt = false

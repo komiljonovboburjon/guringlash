@@ -513,7 +513,7 @@ body.imm #mw{animation:immexp .5s cubic-bezier(.2,.8,.2,1) both}
 <footer><div id="status"></div><div class="wave"><i></i><i></i><i></i><i></i><i></i></div><button class="talk" aria-label="Bosib turib gapiring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="hint">Bosib turib gapiring</div></footer>
 </div>
 
-<div id="auth" class="pf" hidden><form id="aform" class="pcard"><h2 id="atitle">Telegram orqali kirish</h2><p class="pnote">Parol va email kerak emas. Telegram'da bir marta <b>Start</b> bosasiz, progress barcha tillar bo'yicha akkauntga saqlanadi.</p>
+<div id="auth" class="pf" hidden><form id="aform" class="pcard"><h2 id="atitle">Telegram orqali kirish</h2><p class="pnote">Parol va email kerak emas. Telegram'da <b>Start</b>, keyin <b>Ha, bu men</b> tugmasini bosasiz, progress barcha tillar bo'yicha akkauntga saqlanadi.</p>
 <label id="lage" style="flex-direction:row;align-items:flex-start;gap:8px;font-size:13px;color:var(--fg)"><input type="checkbox" id="aage" style="width:auto;margin-top:3px">Men 13 yoshdan kattaman, yoki 13 yoshgacha bo'lsam, ota-onam bu akkauntni ochishga roziligini berdi</label>
 <button class="pbtn" type="submit" id="atg">Telegram orqali kirish</button><p id="astat" class="pnote"></p><p id="aerr" class="pnote" style="color:var(--bad)"></p><button class="pback" type="button" id="aclose">Yopish</button></form></div>
 <div id="flash"></div>
@@ -1429,7 +1429,7 @@ $('aform').onsubmit=async e=>{e.preventDefault();$('aerr').textContent='';const 
   const j=await (await fetch(FN+'?login_new=1')).json();
   if(!j.token||!j.bot)throw new Error("Server yoki bot hali sozlanmagan. Keyinroq urinib ko'ring");
   const my=++acPoll,lk='https://t.me/'+j.bot+'?start=L_'+j.token;
-  $('astat').innerHTML='Telegram ochilmasa <a href="'+lk+'" target="_blank" rel="noopener">shu havolani bosing</a>. Botda <b>Start</b> bosing, keyin shu yerga qayting…';
+  $('astat').innerHTML='Telegram ochilmasa <a href="'+lk+'" target="_blank" rel="noopener">shu havolani bosing</a>. Botda <b>Start</b>, keyin <b>Ha, bu men</b> bosing va shu yerga qayting…';
   if(typeof Android!=='undefined')location.href=lk;else window.open(lk,'_blank');
   for(let i=0;i<300&&my===acPoll;i++){
    await sleep(2000);if(my!==acPoll)break;

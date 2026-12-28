@@ -40,12 +40,12 @@ async function sha(s: string) {
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 40);
 }
 
-async function send(chat: number, text: string) {
-  const r = await fetch(`${API}/sendMessage`, {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }),
-  });
-  if (!r.ok) console.error('sendMessage', r.status, await r.text());
+async function tg(method: string, body: Record<string, unknown>) {
+  const r = await fetch(`${API}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) console.error(method, r.status, await r.text());
+}
+async function send(chat: number, text: string, extra: Record<string, unknown> = {}) {
+  await tg('sendMessage', { chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true, ...extra });
 }
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const som = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -294,9 +294,10 @@ async function onMessage(m: any) {
     if (!row || row.status !== 'pending' || Date.now() - new Date(row.created_at).getTime() > 10 * 60e3) {
       return send(chat, "Kirish havolasi eskirgan. Ilovada <b>Telegram orqali kirish</b> tugmasini qayta bosing.");
     }
-    const name = [m.from?.first_name, m.from?.last_name].filter(Boolean).join(' ');
-    await sb.from('guringlash_login').update({ status: 'confirmed', tg_id: m.from.id, tg_username: m.from?.username ?? null, tg_name: name || null }).eq('token', token);
-    return send(chat, "✅ Kirdingiz! Ilovaga qayting, u o'zi ochiladi.");
+    // Start yetarli emas: havolani boshqa odam yuborgan bo'lishi mumkin, shuning uchun tasdiq so'raymiz
+    return send(chat, "🔐 <b>Kirishni tasdiqlaysizmi?</b>\n\nFaqat hozir <b>o'zingiz</b> ilovada yoki saytda kirish tugmasini bosgan bo'lsangiz tasdiqlang.\n\n⚠️ Bu havolani sizga kimdir yuborgan bo'lsa, <b>Yo'q</b> bosing, aks holda u sizning akkauntingizga kiradi.", {
+      reply_markup: { inline_keyboard: [[{ text: '✅ Ha, bu men', callback_data: 'y:' + token }, { text: "❌ Yo'q", callback_data: 'n:' + token }]] },
+    });
   }
   if (c === '/start' && arg && arg.toLowerCase().startsWith('ref_')) {
     // Taklif havolasi: taklif qilgan tomonni eslab qolamiz, do'stga sayt havolasi yuboriladi
@@ -342,6 +343,27 @@ async function onMessage(m: any) {
   return send(chat, HELP);
 }
 
+// Kirishni tasdiqlash tugmalari
+async function onCallback(q: any) {
+  const chat = q.message?.chat?.id;
+  const m = String(q.data ?? '').match(/^([yn]):([0-9a-f]{32})$/);
+  await tg('answerCallbackQuery', { callback_query_id: q.id });
+  if (!m || !chat || q.message.chat.type !== 'private' || q.from?.id !== chat) return;
+  const [, answer, token] = m;
+  const since = new Date(Date.now() - 10 * 60e3).toISOString();
+  let text: string;
+  if (answer === 'y') {
+    const name = [q.from.first_name, q.from.last_name].filter(Boolean).join(' ');
+    const { data } = await sb.from('guringlash_login').update({ status: 'confirmed', tg_id: q.from.id, tg_username: q.from.username ?? null, tg_name: name || null })
+      .eq('token', token).eq('status', 'pending').gte('created_at', since).select('token');
+    text = data?.length ? "✅ Kirdingiz! Ilovaga qayting, u o'zi ochiladi." : "Kirish havolasi eskirgan. Ilovada <b>Telegram orqali kirish</b> tugmasini qayta bosing.";
+  } else {
+    await sb.from('guringlash_login').delete().eq('token', token).eq('status', 'pending');
+    text = "❌ Kirish bekor qilindi. Hech kim akkauntingizga kirmadi.";
+  }
+  await tg('editMessageText', { chat_id: chat, message_id: q.message.message_id, text, parse_mode: 'HTML' });
+}
+
 // Kuniga bir marta (last_sent), faqat 17:00-22:00 (Toshkent) oralig'ida yuboradi
 async function cron() {
   const h = tz().getUTCHours();
@@ -363,7 +385,7 @@ async function cron() {
 }
 
 async function setup(secret: string) {
-  const r = await (await fetch(`${API}/setWebhook`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: HOOK, secret_token: secret, allowed_updates: ['message'] }) })).json();
+  const r = await (await fetch(`${API}/setWebhook`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: HOOK, secret_token: secret, allowed_updates: ['message', 'callback_query'] }) })).json();
   await fetch(`${API}/setMyCommands`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ commands: [{ command: 'apk', description: 'Ilovani yuklab olish va sayt havolasi' }, { command: 'ref', description: "Do'st taklif qilish havolasi" }, { command: 'streak', description: 'Streakim' }, { command: 'stop', description: "Eslatmalarni o'chirish" }, { command: 'on', description: 'Eslatmalarni yoqish' }, { command: 'unlink', description: 'Eslatmalarni uzish' }] }) });
   return { webhook: r.ok === true, bot: await botName() };
 }
@@ -382,6 +404,6 @@ Deno.serve(async (req) => {
     if (q.get('claim') && req.method === 'POST') return Response.json(await claim(req, q.get('claim')!), { headers: CORS });
   } catch (e) { console.error(e); return Response.json({ error: 'server' }, { status: 500, headers: CORS }); }
   if (req.headers.get('x-telegram-bot-api-secret-token') !== secret) return new Response('forbidden', { status: 403 });
-  try { const u = await req.json(); if (u.message) await onMessage(u.message); } catch (e) { console.error(e); }
+  try { const u = await req.json(); if (u.message) await onMessage(u.message); else if (u.callback_query) await onCallback(u.callback_query); } catch (e) { console.error(e); }
   return new Response('ok');
 });
