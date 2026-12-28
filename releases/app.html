@@ -1027,8 +1027,8 @@ async function start(btn){
  }catch(e){held=false;status('Mikrofonga ruxsat bering: '+e.message)}}
 // Eshik: taqillatish bilan ochiladi, sabrsizlansa o'zi itarib chiqadi
 function knockSound(){try{const c=new AudioContext();[0,.25].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=140;g.gain.setValueAtTime(.0001,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.4,c.currentTime+t+.01);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+t+.12);o.connect(g).connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.15)});setTimeout(()=>c.close(),900)}catch{}if(navigator.vibrate)navigator.vibrate(30)}
-function openDoor(burst){if(opened)return;opened=true;const mw=$('mw');mw.classList.toggle('burst',!!burst);mw.classList.add('opened');status('');setTimeout(avDress,burst?800:2300)}
-$('mw').onclick=e=>{if(opened){const t=e.target.closest&&e.target.closest('.hat,.mus');if(t)avFix(t.classList.contains('hat')?'hat':'mus');return}if(!LANG)return;knockSound();const mw=$('mw');mw.classList.remove('knock');void mw.offsetWidth;mw.classList.add('knock');
+function openDoor(burst){if(opened)return;if(!AUTH){knocks=0;acOpen();return}opened=true;const mw=$('mw');mw.classList.toggle('burst',!!burst);mw.classList.add('opened');status('');setTimeout(avDress,burst?800:2300)}
+$('mw').onclick=e=>{if(opened){const t=e.target.closest&&e.target.closest('.hat,.mus');if(t)avFix(t.classList.contains('hat')?'hat':'mus');return}if(!LANG)return;if(!AUTH){acOpen();return}knockSound();const mw=$('mw');mw.classList.remove('knock');void mw.offsetWidth;mw.classList.add('knock');
  if(++knocks>=2)setTimeout(()=>openDoor(false),350);else status('Yana bir marta taqillating...')};
 function stop(){held=false;if(rec?.state==='recording')rec.stop()}
 async function handle(blob){
@@ -1227,7 +1227,7 @@ function renderMenu(){const box=$('langs');box.replaceChildren();
 function openLang(l){
  LANG=l;L=UI_LANGS[l];S=Object.assign({level:1,scores:[],levels:[],vp:null,name:null},readLang(l));S.level=clampLv(S.level);
  history=[];asked=false;lastSpeech=[];opened=false;knocks=0;wrongStreak=0;
- $('mw').className='mascot-wrap';clearTimeout(doorT);doorT=setTimeout(()=>{if(!opened){openDoor(true);if(S.age==='adult'||S.age==='young'){rageFx();status("Ustoz sabrsizlanib eshikni itarib chiqdi!")}else status("Ustoz eshikni ochdi, salom berdi!")}},25000);
+ $('mw').className='mascot-wrap';clearTimeout(doorT);doorT=setTimeout(()=>{if(!opened&&AUTH){openDoor(true);if(S.age==='adult'||S.age==='young'){rageFx();status("Ustoz sabrsizlanib eshikni itarib chiqdi!")}else status("Ustoz eshikni ochdi, salom berdi!")}},25000);
  $('ttl').textContent='Guringlash'; avGen++;avBusy=false;avLook={hat:'off',mus:NOMUS.includes(l)?'none':'off'};const old=document.querySelector('#mw svg.mascot');if(old)old.outerHTML=faceSVG(l,false);const mz=document.querySelector('#mw .mascot');mz.dataset.r=RAGE_STYLE[l]||'quake';$('sml').textContent=L.name+' tili · '+L.exam;
  fillLevels();$('log').replaceChildren();$('fix').hidden=true;$('replay').hidden=true;$('sheet').hidden=true;
  $('menu').hidden=true;$('lesson').hidden=false;chatLoad();
@@ -1849,8 +1849,8 @@ function applyPlan(){
  const st=$('style');if(st){for(const o of st.options)if(o.value!=='yumshoq')o.disabled=!hasStyles();if(!hasStyles()&&st.value!=='yumshoq')st.value='yumshoq'}
  if(PLAN_OK&&!hasAvatars()){const c=avCfg();if(c.id!=='samsam'||c.bg||c.face){try{localStorage.setItem('g_avatar',JSON.stringify({id:'samsam'}))}catch{}avApply()}}
  const pl=$('sgplan');if(pl){const left=Math.max(0,PLAN.limit-PLAN.used);
-  pl.textContent=(AUTH?PLAN.name:'Mehmon')+' · bugun '+Math.round(PLAN.used)+' / '+PLAN.limit+' kredit'+(PLAN.until?' · '+new Date(PLAN.until).toLocaleDateString('uz-UZ')+' gacha':'')+' · qoldi ~'+Math.floor(left/30)+' javob';
-  $('sgplb').style.width=Math.min(100,PLAN.used/PLAN.limit*100)+'%'}
+  pl.textContent=!AUTH?'Mehmon · gaplashish uchun Telegram orqali kiring':PLAN.name+' · bugun '+Math.round(PLAN.used)+' / '+PLAN.limit+' kredit'+(PLAN.until?' · '+new Date(PLAN.until).toLocaleDateString('uz-UZ')+' gacha':'')+' · qoldi ~'+Math.floor(left/30)+' javob';
+  $('sgplb').style.width=AUTH?Math.min(100,PLAN.used/PLAN.limit*100)+'%':'0%'}
  if(typeof avUI==='function'&&!$('sg').hidden)avUI()}
 async function planRefresh(){
  if(!AUTH){PLAN={plan:'guest',name:'Mehmon',limit:150,used:PLAN.plan==='guest'?PLAN.used:0};PLAN_OK=true;applyPlan();return PLAN}
@@ -1875,7 +1875,7 @@ async function showPaywall(info,frozen){
   b.onclick=async()=>{b.disabled=true;b.textContent='…';try{const o=await sbRpc('guringlash_order',{p_tariff:t.code});$('pws').textContent='';showPay(o,t)}
    catch(e){$('pws').className='pwnote';$('pws').textContent='Xato: '+e.message}finally{b.disabled=false;b.textContent='Tanlash'}};
   d.append(b);L.append(d)});
- if(frozen){document.querySelectorAll('body > *:not(#pw)').forEach(e=>{e.inert=true});
+ if(frozen){document.querySelectorAll('body > *:not(#pw):not(#auth)').forEach(e=>{e.inert=true});
   if(!pwPoll)pwPoll=setInterval(async()=>{if(!AUTH)return;await planRefresh();if(PLAN.used<PLAN.limit)hidePaywall()},8000)}
  $('pw').hidden=false}
 

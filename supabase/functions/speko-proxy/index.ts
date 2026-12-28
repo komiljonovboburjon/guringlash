@@ -11,7 +11,6 @@ const CORS = {
 const PATHS = new Set(['/v1/transcribe', '/v1/complete', '/v1/synthesize']);
 // Kredit: 1 kredit = 1 so'm NeuronAI xarajati (har belgi 0,3 so'm).
 // Tanish (STT) va javob matni (LLM) deyarli hisoblanmaydi: faqat suiiste'moldan himoya uchun 1-2 kredit.
-const GUEST_DAILY = 150;   // akkauntsiz: kuniga kredit
 const FREE_DAILY = 300;    // Telegram orqali kirgan, tarifsiz: kuniga kredit
 const COST_STT = 1;        // har bir tanish so'rovi
 const COST_LLM = 2;        // har bir javob (LLM)
@@ -60,11 +59,7 @@ function clean(path: string, buf: ArrayBuffer): { body: ArrayBuffer | string; co
 function json(o: unknown, status = 200) {
   return new Response(JSON.stringify(o), { status, headers: { ...CORS, 'content-type': 'application/json' } });
 }
-async function sha(s: string) {
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 24);
-}
-async function who(req: Request): Promise<{ key: string; limit: number; user: boolean; plan: string }> {
+async function who(req: Request): Promise<{ key: string; limit: number; plan: string } | null> {
   const tok = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
   if (tok && tok.split('.').length === 3) {
     const { data } = await sb.auth.getUser(tok);
@@ -75,13 +70,10 @@ async function who(req: Request): Promise<{ key: string; limit: number; user: bo
       if (p && (!p.until || new Date(p.until) > new Date())) { limit = p.daily_limit; plan = p.plan ?? 'custom'; }
       const { data: ex } = await sb.rpc('guringlash_bonus_extra', { p_uid: uid });
       limit += Number(ex) || 0;
-      return { key: 'q:' + uid, limit, user: true, plan };
+      return { key: 'q:' + uid, limit, plan };
     }
   }
-  // cf-connecting-ip'ni mijoz soxtalashtira olmaydi
-  const ip = req.headers.get('cf-connecting-ip') ?? ((req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'noip');
-  const dev = (req.headers.get('x-device') ?? '').slice(0, 64);
-  return { key: 'q:g:' + await sha(ip) + ':' + await sha(ip + '|' + dev), limit: GUEST_DAILY, user: false, plan: 'guest' };
+  return null; // akkauntsiz ruxsat yo'q
 }
 
 // Javob sarlavhalari kelguncha kutish chegarasi (oqim boshlangach uzilmaydi)
@@ -124,10 +116,12 @@ Deno.serve(async (req) => {
   if (!req2) return json({ error: 'bad_request', message: "So'rov qabul qilinmadi" }, 400);
   const cost = req2.cost;
   const w = await who(req);
+  // Akkauntsiz gaplashib bo'lmaydi. 429 + message: eski ilovalar ham matnni toza ko'rsatadi
+  if (!w) return json({ error: 'login', message: "Gaplashish uchun Telegram orqali kiring" }, 429);
   const { data } = await sb.rpc('guringlash_charge', { p_key: w.key, p_cost: cost, p_limit: w.limit });
   const row = Array.isArray(data) ? data[0] : data;
   if (row && row.ok === false) {
-    return json({ error: 'quota', code: 'quota', user: w.user, plan: w.plan, used: Number(row.used), limit: w.limit, message: w.user ? 'Kunlik limit tugadi. Tarifni tanlang.' : 'Kunlik limit tugadi. Davom etish uchun Telegram orqali kiring.' }, 429);
+    return json({ error: 'quota', code: 'quota', user: true, plan: w.plan, used: Number(row.used), limit: w.limit, message: 'Kunlik limit tugadi. Tarifni tanlang.' }, 429);
   }
 
   const up: Record<string, string> = {
