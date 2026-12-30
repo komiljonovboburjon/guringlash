@@ -2017,4 +2017,20 @@ window.WEB_VER=85;
  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')check()});
  setTimeout(check,2500);
 })();
-</script></body></html>
+</script><script>
+// Saytda brauzerning "orqaga" tugmasi: ilova ichida bir qadam orqaga, bosh sahifada saytdan chiqish.
+// (APK'da buni Android o'zi qiladi.) Chrome foydalanuvchi bosmasdan qo'shilgan tarix yozuvini o'tkazib yuboradi,
+// shuning uchun yozuv har bosishda tiklanadi.
+(function(){if(window.Android)return;
+ // diqqat: ilovada `history` nomli o'zgaruvchi bor (suhbat tarixi), shuning uchun window.history
+ const guard=()=>{try{const h=window.history;if(!(h.state&&h.state.g))h.pushState({g:1},'')}catch(e){}};
+ document.addEventListener('click',guard,true);
+ window.addEventListener('popstate',function(){
+  const o=document.getElementById('instg');
+  if(o&&!o.hidden){document.getElementById('instx').click();guard();return}
+  if(window.appBack&&window.appBack()){guard();return}
+  window.history.back();
+ });
+})();
+</script>
+</body></html>
