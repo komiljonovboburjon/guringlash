@@ -440,7 +440,7 @@ body.imm #mw{animation:immexp .5s cubic-bezier(.2,.8,.2,1) both}
 <p class="pnote" id="sgs">Streak: 0 kun</p>
 <p class="sgsec">TARIF</p>
 <div class="avsec"><p class="pnote" id="sgplan" style="text-align:left">Tarif: yuklanmoqda…</p><div class="pwbar"><i id="sgplb"></i></div>
-<button class="pbtn" type="button" id="sgtar" style="margin-top:8px">Tariflar</button>
+<button class="pbtn" type="button" id="sgtar" style="margin-top:8px">Javob sotib olish</button>
 <button class="pbtn" type="button" id="sgref" style="margin-top:8px">🎁 Do'st taklif qilish</button><p class="pnote" id="sgrefn" style="text-align:left"></p></div>
 <p class="sgsec">ILOVA</p><button class="pbtn" type="button" id="sginst" style="margin-top:8px">📲 Ekranga chiqarish</button><p class="sgsec">PROFIL</p>
 <div class="sgrow"><select id="sgpl" aria-label="Til"></select><button class="pbtn" type="button" id="sgedit">Tahrirlash</button></div>
@@ -487,7 +487,7 @@ body.imm #mw{animation:immexp .5s cubic-bezier(.2,.8,.2,1) both}
 <div id="pw" hidden role="dialog" aria-modal="true" aria-labelledby="pwh"><div class="pwc">
 <button id="pwx" class="pwx" type="button" aria-label="Yopish">✕</button>
 <div class="pwico" aria-hidden="true">🔒</div>
-<h2 id="pwh">Tariflar</h2><p id="pwp" class="pwp"></p>
+<h2 id="pwh">Javob sotib olish</h2><p id="pwp" class="pwp"></p>
 <div class="pwbar"><i id="pwb"></i></div>
 <div id="pwl"></div>
 <button class="pbtn" type="button" id="pwlogin" hidden>Telegram orqali kirish</button>
@@ -1840,7 +1840,7 @@ function getSpeed(){try{const v=parseFloat(localStorage.getItem('g_speed'));retu
 
 // ===== Tarif, kredit va to'lov oynasi =====
 let PLAN={plan:'guest',name:'Mehmon',limit:150,used:0},PLAN_OK=false,TARIFFS=[],pwFrozen=false,pwPoll=null;
-const PAID=['sinov','start','pro','max','custom'],PROP=['pro','max','custom'];
+const PAID=['sinov','start','pro','max','custom','balans'],PROP=['pro','max','custom','balans'];
 const hasAvatars=()=>PAID.includes(PLAN.plan),hasStyles=()=>PROP.includes(PLAN.plan);
 async function sbRpc(name,args){const tok=AUTH?await acToken():SB_KEY;const r=await fetch(SB_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(args||{})});if(!r.ok)throw new Error('rpc '+r.status);return r.json()}
 async function loadTariffs(){if(TARIFFS.length)return;try{const r=await fetch(SB_URL+'/rest/v1/guringlash_tariffs?select=*&active=eq.true&order=sort',{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}});const j=await r.json();if(Array.isArray(j))TARIFFS=j}catch{}}
@@ -1850,7 +1850,8 @@ function applyPlan(){
  const st=$('style');if(st){for(const o of st.options)if(o.value!=='yumshoq')o.disabled=!hasStyles();if(!hasStyles()&&st.value!=='yumshoq')st.value='yumshoq'}
  if(PLAN_OK&&!hasAvatars()){const c=avCfg();if(c.id!=='samsam'||c.bg||c.face){try{localStorage.setItem('g_avatar',JSON.stringify({id:'samsam'}))}catch{}avApply()}}
  const pl=$('sgplan');if(pl){const left=Math.max(0,PLAN.limit-PLAN.used);
-  pl.textContent=!AUTH?'Mehmon · gaplashish uchun Telegram orqali kiring':PLAN.name+' · bugun '+Math.round(PLAN.used)+' / '+PLAN.limit+' kredit'+(PLAN.until?' · '+new Date(PLAN.until).toLocaleDateString('uz-UZ')+' gacha':'')+' · qoldi ~'+Math.floor(left/30)+' javob';
+  const bal=Number(PLAN.balance)||0,day=Math.max(0,PLAN.limit-bal-PLAN.used);
+  pl.textContent=!AUTH?'Mehmon · gaplashish uchun Telegram orqali kiring':'Qoldi ~'+Math.floor(left/30)+' javob'+(bal?' (bugun '+Math.floor(day/30)+', balansda '+Math.floor(bal/30)+')':'')+(PLAN.until?' · '+PLAN.name+' '+new Date(PLAN.until).toLocaleDateString('uz-UZ')+' gacha':'');
   $('sgplb').style.width=AUTH?Math.min(100,PLAN.used/PLAN.limit*100)+'%':'0%'}
  if(typeof avUI==='function'&&!$('sg').hidden)avUI()}
 async function planRefresh(){
@@ -1863,15 +1864,15 @@ async function showPaywall(info,frozen){
  pwFrozen=!!frozen;await loadTariffs();
  if(info&&typeof info.used==='number'){PLAN=Object.assign({},PLAN,{used:info.used,limit:info.limit||PLAN.limit})}
  const guest=!AUTH;$('pwx').hidden=pwFrozen;$('pws').textContent='';$('pws').className='pwnote';
- $('pwh').textContent=frozen?'Bugungi limit tugadi':'Tariflar';
+ $('pwh').textContent=frozen?'Javoblar tugadi':'Javob sotib olish';
  $('pwp').textContent=guest?(frozen?'Davom etish uchun Telegram orqali kiring: har kuni bepul limit beriladi va tarif sotib olish mumkin.':'Tarif sotib olish uchun avval Telegram orqali kiring.')
-  :(frozen?'Bepul limit '+resetIn()+'dan keyin yangilanadi. Hozir davom etish uchun tarifni tanlang: to\u2018langach ilova o\u2018zi ochiladi.':'Hozirgi tarif: '+PLAN.name+'. 1 javob ~120 kredit.');
+  :(frozen?'Bepul javoblar '+resetIn()+'dan keyin yangilanadi. Hozir davom etish uchun paket tanlang: to\u2018lov tasdiqlangach ilova o\u2018zi ochiladi.':'Qancha to\u2018lasangiz, shuncha gaplashasiz. Sotib olingan javoblarning muddati yo\u2018q.');
  $('pwb').style.width=Math.min(100,PLAN.used/PLAN.limit*100)+'%';
  $('pwlogin').hidden=!guest;$('pwlogin').onclick=()=>acOpen();
  const L=$('pwl');L.replaceChildren();
- TARIFFS.forEach(t=>{const d=document.createElement('div');d.className='pwt'+(t.code==='pro'?' best':'');
+ TARIFFS.forEach(t=>{const d=document.createElement('div');d.className='pwt'+(t.code==='250 javob'?' best':'');
   const feats=(Array.isArray(t.features)?t.features:[]).map(f=>'<li>'+f.replace(/</g,'&lt;')+'</li>').join('');
-  d.innerHTML='<div class="nm"><span>'+t.name+'</span><span class="pr">'+som(t.price_som)+' so\u2018m</span></div><div class="dl">Kuniga '+t.daily_credits+' kredit</div><ul>'+feats+'</ul>';
+  d.innerHTML='<div class="nm"><span>'+t.name+'</span><span class="pr">'+som(t.price_som)+' so\u2018m</span></div><div class="dl">'+(t.credits?'1 javob \u2248 '+Math.round(t.price_som/(t.credits/30))+' so\u2018m':'Kuniga '+t.daily_credits+' kredit')+'</div><ul>'+feats+'</ul>';
   const b=document.createElement('button');b.className='pbtn';b.type='button';b.textContent=guest?'Avval kiring':'Tanlash';b.disabled=guest;
   b.onclick=async()=>{b.disabled=true;b.textContent='…';try{const o=await sbRpc('guringlash_order',{p_tariff:t.code});$('pws').textContent='';showPay(o,t)}
    catch(e){$('pws').className='pwnote';$('pws').textContent='Xato: '+e.message}finally{b.disabled=false;b.textContent='Tanlash'}};
@@ -1886,7 +1887,7 @@ async function showPay(o,t){
  const mk=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
  const code=String(o.order||'').replace(/-/g,'').slice(0,6);
  const amt=Number(o.pay)||t.price_som;
- box.append(mk('h3',t.name+' tarifi: '+som(amt)+' so\u2018m'));
+ box.append(mk('h3',t.name+': '+som(amt)+' so\u2018m'));
  let info=null;try{info=await sbRpc('guringlash_pay_info',{})}catch{}
  if(info&&info.card){
   box.append(mk('p','Quyidagi kartaga aynan shu summani o\u2018tkazing. Summa so\u2018mgacha aniq bo\u2018lishi shart: u sizning buyurtmangizni boshqalardan ajratadi.'));
@@ -1914,9 +1915,9 @@ async function showPay(o,t){
   go.onclick=async()=>{go.disabled=true;go.textContent='\u2026';
    try{const r=await (await fetch(SB_URL+'/functions/v1/tg-bot?claim='+encodeURIComponent(o.order),{method:'POST',headers:{Authorization:'Bearer '+await acToken(),apikey:SB_KEY,'content-type':'application/json'},body:JSON.stringify(shot?{image:shot}:{})})).json();
     if(r.error)throw new Error(r.error==='closed'?'Buyurtma yopilgan':'So\u2018rov yuborilmadi');
-    go.remove();box.append(mk('p','So\u2018rov yuborildi. To\u2018lov tekshirilgach (odatda 15 daqiqa ichida) tarif o\u2018zi yoqiladi, ilova ochiladi.','pwnote ok'));
-    let n=0;if(window.__payT)clearInterval(window.__payT);
-    window.__payT=setInterval(async()=>{if(++n>180){clearInterval(window.__payT);return}try{await planRefresh();if(PLAN.plan&&PLAN.plan!=='free'&&PLAN.plan!=='guest'){clearInterval(window.__payT);hidePaywall()}}catch{}},10000)}
+    go.remove();box.append(mk('p','So\u2018rov yuborildi. To\u2018lov tekshirilgach (odatda 15 daqiqa ichida) javoblar hisobingizga qo\u2018shiladi, ilova ochiladi.','pwnote ok'));
+    let n=0;const b0=Number(PLAN.balance)||0;if(window.__payT)clearInterval(window.__payT);
+    window.__payT=setInterval(async()=>{if(++n>180){clearInterval(window.__payT);return}try{await planRefresh();if((Number(PLAN.balance)||0)>b0){clearInterval(window.__payT);hidePaywall()}}catch{}},10000)}
    catch(e){go.disabled=false;go.textContent='To\u2018lov qildim';box.append(mk('p','Xato: '+e.message,'pwnote'))}};
   box.append(go);
  }else{
@@ -1948,7 +1949,7 @@ window.__paywall=showPaywall;
 
 (()=>{const sel=$('sgnat');if(!sel)return;sel.value=getNative();sel.onchange=()=>{try{localStorage.setItem('g_native',sel.value)}catch{};renderMenu()}})();
 </script><script>// Ilovani yangilash: bitta oyna, ikki yo'l (APK yuklab o'rnatish yoki sahifani qayta ochish)
-window.WEB_VER=84;
+window.WEB_VER=85;
 (function(){
  if(!window.Android||!Android.nativeBuild)return;
  var BASE='https://raw.githubusercontent.com/komiljonovboburjon/guringlash/main/releases/';
